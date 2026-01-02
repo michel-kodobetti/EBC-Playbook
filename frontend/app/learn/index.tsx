@@ -151,7 +151,6 @@ export default function LearnIndex() {
           data={filtered}
           keyExtractor={(item) => item._id}
           renderItem={({ item }) => <PlayCard play={item} />}
-          estimatedItemSize={122}
           contentContainerStyle={styles.listContent}
         />
       )}
