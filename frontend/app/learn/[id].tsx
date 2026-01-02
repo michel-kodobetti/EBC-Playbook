@@ -39,6 +39,14 @@ export default function PlayDetail() {
   }, [playQuery.data]);
 
   const videoUrl = playQuery.data?.play?.source?.videoUrl;
+  const videoStartSec = playQuery.data?.play?.source?.videoStartSec ?? 0;
+
+  const videoUrlWithTime = useMemo(() => {
+    if (!videoUrl) return undefined;
+    if (!videoStartSec || videoStartSec <= 0) return videoUrl;
+    const join = videoUrl.includes("?") ? "&" : "?";
+    return `${videoUrl}${join}t=${Math.floor(videoStartSec)}s`;
+  }, [videoUrl, videoStartSec]);
 
   return (
     <Screen>
@@ -68,10 +76,10 @@ export default function PlayDetail() {
             <Text style={styles.bigTitle}>{playQuery.data.play.title}</Text>
             <Text style={styles.objective}>{playQuery.data.play.objective}</Text>
 
-            {videoUrl ? (
+            {videoUrlWithTime ? (
               <Pressable
                 style={styles.videoBtn}
-                onPress={() => WebBrowser.openBrowserAsync(videoUrl)}
+                onPress={() => WebBrowser.openBrowserAsync(videoUrlWithTime)}
                 accessibilityRole="button"
               >
                 <Ionicons name="play" color={colors.bg} size={18} />

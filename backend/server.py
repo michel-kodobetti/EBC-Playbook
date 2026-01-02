@@ -14,7 +14,12 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, Field
 from starlette.middleware.cors import CORSMiddleware
 
-from src.seed_data import SEEDED_PLAYS
+from src.seed_data import (
+    PLAYBOOK_PDF_NAME,
+    PLAYBOOK_VIDEO_URL,
+    SEEDED_PLAYS,
+    VIDEO_START_SEC_BY_NAME,
+)
 
 
 ROOT_DIR = Path(__file__).parent
@@ -140,6 +145,25 @@ async def seed_if_needed():
         logger.info("Seeding plays collection with initial playbook data...")
         await db.plays.insert_many(SEEDED_PLAYS)
         logger.info("Seed done.")
+
+    # Ensure video timestamps exist for known plays (so the video opens at the right moment)
+    for play_name, start_sec in VIDEO_START_SEC_BY_NAME.items():
+        await db.plays.update_many(
+            {
+                "name": play_name,
+                "$or": [
+                    {"source.videoStartSec": {"$exists": False}},
+                    {"source.videoStartSec": None},
+                ],
+            },
+            {
+                "$set": {
+                    "source.videoStartSec": int(start_sec),
+                    "source.videoUrl": PLAYBOOK_VIDEO_URL,
+                    "source.pdf.name": PLAYBOOK_PDF_NAME,
+                }
+            },
+        )
 
 
 app.include_router(api_router)
