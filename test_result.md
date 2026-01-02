@@ -106,15 +106,18 @@
 ## backend:
 ##   - task: "Phase A: API playbook (plays list + play detail) + seed depuis PDF"
 ##     implemented: true
-##     working: "NA"
+##     working: true
 ##     file: "backend/server.py"
 ##     stuck_count: 0
 ##     priority: "high"
-##     needs_retesting: true
+##     needs_retesting: false
 ##     status_history:
 ##       - working: "NA"
 ##         agent: "main"
 ##         comment: "Ajout endpoints /api/plays et /api/plays/{id}, seed Mongo automatique (12 systèmes) + source vidéo YouTube."
+##       - working: true
+##         agent: "testing"
+##         comment: "✅ ALL BACKEND TESTS PASSED (11/11): 1) GET /api/plays returns {plays:[...]} with 12 items ✓ 2) Each play has _id(string), category, name, title, objective, key_rules, roles, keywords, source.videoUrl ✓ 3) Category filters (defense/offense/inbound) work correctly ✓ 4) GET /api/plays/{id} returns individual play ✓ 5) Error handling: invalid ID→400, missing ID→404 ✓ 6) Root endpoint /api/ returns message ✓. All data structures correct, MongoDB seeding working, API responses properly formatted."
 ## frontend:
 ##   - task: "Phase A: UI Apprendre (tabs + liste plays + détail + bouton vidéo)"
 ##     implemented: true
