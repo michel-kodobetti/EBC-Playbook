@@ -1,6 +1,13 @@
 PLAYBOOK_VIDEO_URL = "https://www.youtube.com/watch?v=KHCQGIg7NeY&feature=youtu.be"
 PLAYBOOK_PDF_NAME = "Playbook U15M 2025-2026"
 
+# Timestamp (en secondes) où chaque système commence dans la vidéo.
+# Si tu veux, tu pourras me donner les autres timings et je les ajoute.
+VIDEO_START_SEC_BY_NAME = {
+    # Exemple fourni: Zone Press 1-2-2 "Lecca" abordée à 3:55
+    "Lecca": 3 * 60 + 55,
+}
+
 # Source: PDF fourni par l'utilisateur (Playbook U15M 2025-2026)
 # Objectif: fournir une base de contenus (Phase A) sans inventer de nouveaux systèmes.
 
@@ -211,6 +218,7 @@ def add_source(play: dict) -> dict:
     play["source"] = {
         "pdf": {"name": PLAYBOOK_PDF_NAME},
         "videoUrl": PLAYBOOK_VIDEO_URL,
+        "videoStartSec": VIDEO_START_SEC_BY_NAME.get(play.get("name"), 0),
     }
     return play
 

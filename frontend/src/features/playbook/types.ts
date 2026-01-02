@@ -12,5 +12,6 @@ export type Play = {
   source?: {
     pdf?: { name: string };
     videoUrl?: string;
+    videoStartSec?: number;
   };
 };
