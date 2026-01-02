@@ -101,3 +101,43 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+## user_problem_statement: "Construire une app iPhone (Expo) pour apprendre le plan de jeu basket + quiz 3 niveaux (10 questions) + parcours adaptatif + badges/historique/stats."
+## backend:
+##   - task: "Phase A: API playbook (plays list + play detail) + seed depuis PDF"
+##     implemented: true
+##     working: "NA"
+##     file: "backend/server.py"
+##     stuck_count: 0
+##     priority: "high"
+##     needs_retesting: true
+##     status_history:
+##       - working: "NA"
+##         agent: "main"
+##         comment: "Ajout endpoints /api/plays et /api/plays/{id}, seed Mongo automatique (12 systèmes) + source vidéo YouTube."
+## frontend:
+##   - task: "Phase A: UI Apprendre (tabs + liste plays + détail + bouton vidéo)"
+##     implemented: true
+##     working: "NA"
+##     file: "frontend/app/learn/index.tsx"
+##     stuck_count: 0
+##     priority: "high"
+##     needs_retesting: false
+##     status_history:
+##       - working: "NA"
+##         agent: "main"
+##         comment: "Ajout navigation Tabs (Apprendre/Quiz/Parcours/Progression), écran liste filtrable + détail avec ouverture YouTube."
+## metadata:
+##   created_by: "main_agent"
+##   version: "1.0"
+##   test_sequence: 1
+##   run_ui: false
+## test_plan:
+##   current_focus:
+##     - "Phase A: API playbook (plays list + play detail) + seed depuis PDF"
+##   stuck_tasks: []
+##   test_all: false
+##   test_priority: "high_first"
+## agent_communication:
+##   - agent: "main"
+##     message: "Merci de tester uniquement le backend Phase A: GET /api/plays, GET /api/plays/{id}, filtre category, formats JSON, erreurs 400/404."
