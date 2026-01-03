@@ -34,10 +34,10 @@ export default function RootLayout() {
         }}
       >
         <Tabs.Screen name="learn" options={{ title: "Apprendre", tabBarIcon: learnIcon }} />
-        <Tabs.Screen name="quiz" options={{ title: "Quiz", tabBarIcon: quizIcon }} />
-        <Tabs.Screen name="path" options={{ title: "Parcours", tabBarIcon: pathIcon }} />
+        <Tabs.Screen name="quiz/index" options={{ title: "Quiz", tabBarIcon: quizIcon }} />
+        <Tabs.Screen name="path/index" options={{ title: "Parcours", tabBarIcon: pathIcon }} />
         <Tabs.Screen
-          name="progress"
+          name="progress/index"
           options={{ title: "Progression", tabBarIcon: progressIcon }}
         />
       </Tabs>

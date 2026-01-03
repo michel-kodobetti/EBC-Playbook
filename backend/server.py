@@ -146,6 +146,27 @@ async def seed_if_needed():
         await db.plays.insert_many(SEEDED_PLAYS)
         logger.info("Seed done.")
 
+    # --- Data sync / migrations (safe, id-based navigation in app) ---
+    # Rename older naming to match what you use in video/coach talk
+    await db.plays.update_many(
+        {"name": "Côté 1"},
+        {
+            "$set": {
+                "name": "Remise côté",
+                "title": "Remise côté",
+            }
+        },
+    )
+
+    # Insert any missing plays from seed data (when we add new chapters later)
+    for play in SEEDED_PLAYS:
+        name = play.get("name")
+        if not name:
+            continue
+        existing = await db.plays.count_documents({"name": name})
+        if existing == 0:
+            await db.plays.insert_one(play)
+
     # Ensure video timestamps exist for known plays (so the video opens at the right moment)
     # We update even if videoStartSec already exists, because timings may evolve.
     for play_name, start_sec in VIDEO_START_SEC_BY_NAME.items():

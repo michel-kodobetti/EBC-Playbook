@@ -20,6 +20,7 @@ VIDEO_START_SEC_BY_NAME = {
     "Spéciale fond": 38 * 60 + 48,  # 38:48 (dans la vidéo: "Spéciale fond 2")
     "7-5": 40 * 60 + 28,  # 40:28
     "Remise côté": 41 * 60 + 5,  # 41:05
+    "Côté 1": 41 * 60 + 5,  # compat si jamais l'ancien nom existe encore
     "Spéciale côté": 42 * 60 + 21,  # 42:21
 }
 
