@@ -4,8 +4,23 @@ PLAYBOOK_PDF_NAME = "Playbook U15M 2025-2026"
 # Timestamp (en secondes) où chaque système commence dans la vidéo.
 # Si tu veux, tu pourras me donner les autres timings et je les ajoute.
 VIDEO_START_SEC_BY_NAME = {
-    # Exemple fourni: Zone Press 1-2-2 "Lecca" abordée à 3:55
-    "Lecca": 3 * 60 + 55,
+    # Défenses
+    "Repli défensif": 0,
+    "Lecca": 3 * 60 + 55,  # 3:55
+    "Rouge": 6 * 60 + 38,  # 6:38
+    "Bleu": 8 * 60 + 9,  # 8:09
+    "Vert": 10 * 60 + 51,  # 10:51 (défense individuelle)
+
+    # Attaques
+    "Contre-attaque": 19 * 60 + 8,  # 19:08
+    "Attaque placée complète": 26 * 60 + 31,  # 26:31
+    "Petits en haut": 36 * 60 + 18,  # 36:18
+
+    # Remises
+    "Spéciale fond": 38 * 60 + 48,  # 38:48 (dans la vidéo: "Spéciale fond 2")
+    "7-5": 40 * 60 + 28,  # 40:28
+    "Remise côté": 41 * 60 + 5,  # 41:05
+    "Spéciale côté": 42 * 60 + 21,  # 42:21
 }
 
 # Source: PDF fourni par l'utilisateur (Playbook U15M 2025-2026)
@@ -97,6 +112,25 @@ PLAYS = [
         "keywords": ["box and one", "individuelle", "zone", "poste haut", "poste bas"],
     },
     {
+        "category": "defense",
+        "name": "Vert",
+        "title": "Défense individuelle",
+        "objective": "Protéger la raquette, aider intelligemment et contester chaque passe/tir.",
+        "key_rules": [
+            "Priorité: protéger la raquette. Après chaque passe, les 5 défenseurs bougent.",
+            "À une passe: défendre à mi-chemin (voir ton joueur et la balle).",
+            "À deux passes ou plus: un pied dans la raquette, prêt à aider.",
+            "Sur drive: aide sur la même ligne sans reculer, puis closeout au moment de la passe.",
+            "Si tu aides trop et que ton coéquipier ne peut pas revenir: crie 'SWITCH'.",
+        ],
+        "roles": [
+            "Défenseur sur le porteur: crie 'BALLE', oriente vers la ligne de fond.",
+            "Plus bas côté opposé: crie 'AIDE' et se place axe panier-panier.",
+            "Sur écran porteur: annoncer tôt et 'SWITCH' si demandé.",
+        ],
+        "keywords": ["individuelle", "raquette", "AIDE", "BALLE", "SWITCH", "closeout"],
+    },
+    {
         "category": "offense",
         "name": "Contre-attaque",
         "title": "Contre-attaque",
@@ -146,6 +180,22 @@ PLAYS = [
         "keywords": ["poste haut", "passe-coupe", "1c1", "espace"],
     },
     {
+        "category": "offense",
+        "name": "Petits en haut",
+        "title": "Petits en haut",
+        "objective": "Libérer 4 et 5 grâce à un écran dans le dos.",
+        "key_rules": [
+            "2 et 3 posent/participent à l’écran puis coupent dans le corner (sauf si chemin direct pour marquer).",
+            "4 et 5 arrondissent leur course après l’écran pour ne pas se gêner.",
+            "Objectif: recevoir près du panier avec de l’avance.",
+        ],
+        "roles": [
+            "2-3: couper corner après l’écran (ou attaquer si ouvert).",
+            "4-5: lire l’écran, arrondir la course et demander la balle.",
+        ],
+        "keywords": ["écran dans le dos", "corner", "libérer", "4", "5"],
+    },
+    {
         "category": "inbound",
         "name": "7-5",
         "title": "Remise en jeu 7-5",
@@ -163,8 +213,8 @@ PLAYS = [
     },
     {
         "category": "inbound",
-        "name": "Côté 1",
-        "title": "Remise côté (remise côté 1)",
+        "name": "Remise côté",
+        "title": "Remise côté",
         "objective": "Trouver un lay-up facile pour le remiseur.",
         "key_rules": [
             "Grands postes bas (4-5), petits face à la balle; 1 à l’opposé.",
