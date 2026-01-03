@@ -147,15 +147,10 @@ async def seed_if_needed():
         logger.info("Seed done.")
 
     # Ensure video timestamps exist for known plays (so the video opens at the right moment)
+    # We update even if videoStartSec already exists, because timings may evolve.
     for play_name, start_sec in VIDEO_START_SEC_BY_NAME.items():
         await db.plays.update_many(
-            {
-                "name": play_name,
-                "$or": [
-                    {"source.videoStartSec": {"$exists": False}},
-                    {"source.videoStartSec": None},
-                ],
-            },
+            {"name": play_name},
             {
                 "$set": {
                     "source.videoStartSec": int(start_sec),
