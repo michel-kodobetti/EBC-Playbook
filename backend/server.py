@@ -21,6 +21,7 @@ from src.seed_data import (
     VIDEO_START_SEC_BY_NAME,
 )
 from src.seed_questions import SEED_QUESTIONS
+from src.seed_questions_extra import EXTRA_QUESTIONS
 
 
 ROOT_DIR = Path(__file__).parent
@@ -569,7 +570,8 @@ async def seed_if_needed():
         if existing == 0:
             await db.plays.insert_one(play)
 
-    # Seed questions (only if empty)
+    # Seed questions
+    # 1) first seed if empty
     q_count = await db.questions.count_documents({})
     if q_count == 0:
         logger.info("Seeding questions collection...")
@@ -577,22 +579,62 @@ async def seed_if_needed():
         plays_by_name = {p.get("name"): p for p in plays}
 
         docs = []
-        for q in SEED_QUESTIONS:
+        for q in SEED_QUESTIONS + EXTRA_QUESTIONS:
             play = plays_by_name.get(q.get("play_name"))
             if not play:
-                # If a question points to a missing play, skip it (keeps seed resilient)
                 continue
             doc = {**q}
             doc["play_id"] = play.get("_id")
             doc["play_category"] = play.get("category")
             docs.append(doc)
 
-        if len(docs) < 30:
-            logger.warning("Question seed seems low (%s).", len(docs))
-
         if docs:
             await db.questions.insert_many(docs)
         logger.info("Seed questions done (%s).", len(docs))
+
+    # 2) then top-up per (level, category) so that theme quizzes always have 10 questions
+    #    We insert only the missing amount.
+    plays = await db.plays.find({}).to_list(500)
+    plays_by_name = {p.get("name"): p for p in plays}
+
+    async def count_q(level: int, cat: str) -> int:
+        return await db.questions.count_documents({"level": int(level), "play_category": cat})
+
+    targets = [
+        (1, "defense"), (1, "offense"), (1, "inbound"),
+        (2, "defense"), (2, "offense"), (2, "inbound"),
+        (3, "defense"), (3, "offense"), (3, "inbound"),
+    ]
+
+    for lvl, cat in targets:
+        current = await count_q(lvl, cat)
+        missing = max(0, 10 - int(current))
+        if missing == 0:
+            continue
+
+        pool = [q for q in (SEED_QUESTIONS + EXTRA_QUESTIONS) if q.get("level") == lvl]
+        # Keep only questions that belong to this category (via play_name lookup)
+        docs_to_add = []
+        for q in pool:
+            play = plays_by_name.get(q.get("play_name"))
+            if not play:
+                continue
+            if play.get("category") != cat:
+                continue
+            # Avoid duplicates by prompt
+            exists = await db.questions.count_documents({"level": lvl, "play_category": cat, "prompt": q.get("prompt")})
+            if exists:
+                continue
+            doc = {**q}
+            doc["play_id"] = play.get("_id")
+            doc["play_category"] = play.get("category")
+            docs_to_add.append(doc)
+            if len(docs_to_add) >= missing:
+                break
+
+        if docs_to_add:
+            await db.questions.insert_many(docs_to_add)
+            logger.info("Topped up questions for level=%s category=%s (+%s)", lvl, cat, len(docs_to_add))
 
     # Ensure video timestamps exist for known plays (so the video opens at the right moment)
     # We update even if videoStartSec already exists, because timings may evolve.
