@@ -236,28 +236,6 @@ async def generate_quiz(level: int, limit: int = 10, category: Optional[str] = N
     if len(docs) < limit:
         raise HTTPException(
             status_code=400,
-
-
-@api_router.post("/questions/reveal", response_model=RevealQuestionResponse)
-async def reveal_question(payload: RevealQuestionRequest):
-    try:
-        oid = ObjectId(payload.question_id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail="question_id invalide") from e
-
-    q = await db.questions.find_one({"_id": oid})
-    if not q:
-        raise HTTPException(status_code=404, detail="Question introuvable")
-
-    return {
-        "question_id": oid_str(q.get("_id")),
-        "correct_answer": q.get("answer"),
-        "explanation": q.get("explanation"),
-        "type": q.get("type"),
-        "choices": q.get("choices"),
-        "play_name": q.get("play_name"),
-    }
-
             detail=f"Pas assez de questions pour level={level} (besoin {limit}, dispo {len(docs)})",
         )
 
