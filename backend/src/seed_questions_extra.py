@@ -115,6 +115,23 @@ EXTRA_QUESTIONS = [
         "answer": "A",
         "explanation": "C’est une remise de côté.",
     },
+    {
+        "level": 1,
+        "type": "true_false",
+        "play_name": "7-5",
+        "prompt": "Sur 7-5, l’objectif principal est de donner la balle au meilleur shooteur.",
+        "answer": True,
+        "explanation": "Oui: 7-5 sert à donner la balle au meilleur shooteur.",
+    },
+    {
+        "level": 1,
+        "type": "true_false",
+        "play_name": "Remise côté",
+        "prompt": "Sur Remise côté, l’objectif est de trouver un lay-up facile pour le remiseur.",
+        "answer": True,
+        "explanation": "Oui, c’est l’objectif annoncé.",
+    },
+
 
     # -----------------
     # LEVEL 2 (moyen) - DEFENSE (top-up)
