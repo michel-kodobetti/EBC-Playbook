@@ -1,4 +1,4 @@
-import { apiGet } from "../../lib/api";
+import { apiGet, BACKEND_URL } from "../../lib/api";
 import type {
   GenerateQuizResponse,
   SubmitAttemptBody,
@@ -12,7 +12,7 @@ export async function generateQuiz(level: 1 | 2 | 3, category?: string) {
 }
 
 export async function submitAttempt(body: SubmitAttemptBody) {
-  const res = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL}/api/quiz-attempts`, {
+  const res = await fetch(`${BACKEND_URL}/api/quiz-attempts`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
