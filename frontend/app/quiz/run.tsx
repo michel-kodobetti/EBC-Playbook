@@ -221,6 +221,7 @@ export default function QuizRun() {
             </View>
           )}
         </View>
+        </ScrollView>
 
         <View style={styles.navRow}>
           <Pressable
