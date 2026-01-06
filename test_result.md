@@ -137,15 +137,18 @@
 ## backend:
 ##   - task: "Phase C: learning path adaptatif (GET /api/learning-path)"
 ##     implemented: true
-##     working: "NA"
+##     working: true
 ##     file: "backend/server.py"
 ##     stuck_count: 0
 ##     priority: "high"
-##     needs_retesting: true
+##     needs_retesting: false
 ##     status_history:
 ##       - working: "NA"
 ##         agent: "main"
 ##         comment: "Ajout endpoint /api/learning-path?user_id=... : calcule niveau actuel (1-3) selon accuracy, choisit un thème faible et propose 2-3 missions (fiche + quiz thème)."
+##       - working: true
+##         agent: "testing"
+##         comment: "✅ ALL PHASE C BACKEND TESTS PASSED (4/4): 1) GET /api/learning-path?user_id=new_user_xyz (sans tentatives) returns 200 with current_level=1 and next_steps containing learn + quiz ✓ 2) GET /api/learning-path?user_id=demo (avec tentatives) returns 200 with next_steps containing learn + quiz theme ✓ 3) Quiz step fields verification: quiz contains level, category (when mode=theme), and mode ✓ 4) Error handling: missing user_id returns 422 (FastAPI validation error) ✓. Learning path adaptive algorithm working perfectly: calculates current level based on accuracy, identifies weak themes, proposes targeted missions (learn + theme quiz), proper field structure in quiz steps."
 ## frontend:
 ##   - task: "Phase C: écran Parcours branché (missions + bouton lancer quiz/ouvrir fiche)"
 ##     implemented: true
