@@ -55,12 +55,14 @@ export default function QuizIndex() {
   const [loadingLevel, setLoadingLevel] = useState<1 | 2 | 3 | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const startQuiz = async (level: 1 | 2 | 3) => {
+  const startQuiz = async (level: 1 | 2 | 3, category?: QuizCategory) => {
     setError(null);
     setLoadingLevel(level);
     try {
-      const res = await generateQuiz(level);
+      const res = await generateQuiz(level, category, category ? "theme" : undefined);
       start(level, res.quiz.questions);
+      // store the category in memory (used for theme badges)
+      useQuizStore.setState({ category: category || null } as any);
       router.push("/quiz/run");
     } catch (e: any) {
       setError(e?.message || String(e));
