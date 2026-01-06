@@ -470,9 +470,12 @@ async def learning_path(user_id: str):
     if not user_id:
         raise HTTPException(status_code=400, detail="user_id manquant")
 
-    # Fetch last attempts
+    # Fetch last attempts (projection: only what we use)
     attempts = (
-        await db.quiz_attempts.find({"user_id": user_id})
+        await db.quiz_attempts.find(
+            {"user_id": user_id},
+            {"level": 1, "score": 1, "category": 1, "created_at": 1},
+        )
         .sort("created_at", -1)
         .limit(50)
         .to_list(50)
@@ -632,7 +635,10 @@ async def progress_overview(user_id: str):
     current_streak = int((progress or {}).get("current_streak", 0))
     best_streak = int((progress or {}).get("best_streak", 0))
 
-    attempts = await db.quiz_attempts.find({"user_id": user_id}).to_list(length=1000)
+    attempts = await db.quiz_attempts.find(
+        {"user_id": user_id},
+        {"score": 1, "question_ids": 1, "duration_sec": 1, "level": 1},
+    ).to_list(length=1000)
     attempts_count = len(attempts)
 
     # Basic aggregates
@@ -680,7 +686,10 @@ async def progress_overview(user_id: str):
 
     # Current streak best-effort: last attempt streak_after
     last = (
-        await db.quiz_attempts.find({"user_id": user_id})
+        await db.quiz_attempts.find(
+            {"user_id": user_id},
+            {"streak_after": 1, "created_at": 1},
+        )
         .sort("created_at", -1)
         .limit(1)
         .to_list(1)
