@@ -635,10 +635,15 @@ async def progress_overview(user_id: str):
     current_streak = int((progress or {}).get("current_streak", 0))
     best_streak = int((progress or {}).get("best_streak", 0))
 
-    attempts = await db.quiz_attempts.find(
-        {"user_id": user_id},
-        {"score": 1, "question_ids": 1, "duration_sec": 1, "level": 1},
-    ).to_list(length=1000)
+    attempts = (
+        await db.quiz_attempts.find(
+            {"user_id": user_id},
+            {"score": 1, "question_ids": 1, "duration_sec": 1, "level": 1, "created_at": 1},
+        )
+        .sort("created_at", -1)
+        .limit(1000)
+        .to_list(length=1000)
+    )
     attempts_count = len(attempts)
 
     # Basic aggregates
