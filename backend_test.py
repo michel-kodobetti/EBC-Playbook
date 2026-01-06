@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-Backend API Testing for Basketball Playbook App - Phase A
-Tests all backend endpoints according to the review request requirements.
+Backend API Testing for Basketball Playbook App - Phase B Quiz
+Tests quiz generation, quiz attempts, and quiz history endpoints
 """
 
 import json
 import os
 import requests
 import sys
+import uuid
 from typing import Dict, List, Any
 
 # Get the backend URL from frontend .env file
