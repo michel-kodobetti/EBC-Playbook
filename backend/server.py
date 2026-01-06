@@ -411,6 +411,91 @@ async def list_quiz_attempts(user_id: str, limit: int = 50):
     return {"attempts": attempts}
 
 
+
+@api_router.get("/progress/overview")
+async def progress_overview(user_id: str):
+    """Stats + badges + séries pour l’écran Progression (Phase D)."""
+    if not user_id:
+        raise HTTPException(status_code=400, detail="user_id manquant")
+
+    progress = await db.user_progress.find_one({"user_id": user_id})
+    badges = (progress or {}).get("badges", [])
+    current_streak = int((progress or {}).get("current_streak", 0))
+    best_streak = int((progress or {}).get("best_streak", 0))
+
+    attempts = await db.quiz_attempts.find({"user_id": user_id}).to_list(length=1000)
+    attempts_count = len(attempts)
+
+    # Basic aggregates
+    total_score = 0
+    total_time = 0
+    best_score = 0
+    total_questions = 0
+
+    by_level: dict[int, dict] = {
+        1: {"attempts": 0, "total_score": 0, "total_questions": 0},
+        2: {"attempts": 0, "total_score": 0, "total_questions": 0},
+        3: {"attempts": 0, "total_score": 0, "total_questions": 0},
+    }
+
+    for a in attempts:
+        score = int(a.get("score", 0))
+        qids = a.get("question_ids", []) or []
+        qcount = len(qids)
+        duration = int(a.get("duration_sec", 0))
+        lvl = int(a.get("level", 0))
+
+        total_score += score
+        total_time += duration
+        total_questions += qcount
+        best_score = max(best_score, score)
+
+        if lvl in by_level:
+            by_level[lvl]["attempts"] += 1
+            by_level[lvl]["total_score"] += score
+            by_level[lvl]["total_questions"] += qcount
+
+    avg_score = (total_score / attempts_count) if attempts_count else 0.0
+    avg_time = (total_time / attempts_count) if attempts_count else 0.0
+
+    by_level_out: dict[str, dict] = {}
+    for lvl, data in by_level.items():
+        a_ct = int(data["attempts"])
+        if a_ct == 0:
+            by_level_out[str(lvl)] = {"attempts": 0, "avg_score": 0.0, "accuracy": 0.0}
+            continue
+        lvl_avg = float(data["total_score"]) / a_ct
+        denom = int(data["total_questions"]) or (a_ct * 10)
+        accuracy = float(data["total_score"]) / float(denom) if denom else 0.0
+        by_level_out[str(lvl)] = {"attempts": a_ct, "avg_score": lvl_avg, "accuracy": accuracy}
+
+    # Current streak best-effort: last attempt streak_after
+    last = (
+        await db.quiz_attempts.find({"user_id": user_id})
+        .sort("created_at", -1)
+        .limit(1)
+        .to_list(1)
+    )
+    current_streak_from_attempt = int(last[0].get("streak_after", 0)) if last else 0
+
+    return {
+        "user_id": user_id,
+        "badges": badges,
+        "streak": {
+            "current": max(current_streak, current_streak_from_attempt),
+            "best": best_streak,
+        },
+        "stats": {
+            "attempts": attempts_count,
+            "avg_score": avg_score,
+            "best_score": best_score,
+            "avg_time_sec": avg_time,
+            "total_questions": total_questions,
+            "by_level": by_level_out,
+        },
+    }
+
+
 @app.on_event("startup")
 async def seed_if_needed():
     # Seed plays only if DB is empty
