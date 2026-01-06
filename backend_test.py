@@ -56,186 +56,283 @@ class TestResults:
                 print(f"  - {error}")
         return self.failed == 0
 
-def test_root_endpoint(results: TestResults):
-    """Test 6: Vérifie que l'endpoint racine /api/ renvoie message."""
-    try:
-        response = requests.get(f"{API_BASE}/", timeout=10)
-        if response.status_code == 200:
-            data = response.json()
-            if "message" in data:
-                results.success("Root endpoint returns message")
-            else:
-                results.failure("Root endpoint", "Response missing 'message' field")
-        else:
-            results.failure("Root endpoint", f"Status code {response.status_code}")
-    except Exception as e:
-        results.failure("Root endpoint", f"Request failed: {str(e)}")
-
-def test_plays_list(results: TestResults):
-    """Test 1: GET /api/plays retourne {plays:[...]} avec au moins 12 items."""
-    try:
-        response = requests.get(f"{API_BASE}/plays", timeout=10)
-        if response.status_code == 200:
-            data = response.json()
-            if "plays" in data and isinstance(data["plays"], list):
-                plays_count = len(data["plays"])
-                if plays_count >= 12:
-                    results.success(f"Plays list returns {plays_count} items (≥12)")
-                    return data["plays"]  # Return for further testing
-                else:
-                    results.failure("Plays list count", f"Only {plays_count} plays, expected ≥12")
-            else:
-                results.failure("Plays list format", "Response missing 'plays' array")
-        else:
-            results.failure("Plays list", f"Status code {response.status_code}")
-    except Exception as e:
-        results.failure("Plays list", f"Request failed: {str(e)}")
-    return []
-
-def test_play_structure(results: TestResults, plays: List[Dict]):
-    """Test 2: Vérifie que chaque play a _id (string), category, name, title, objective, key_rules, roles, keywords, source.videoUrl."""
-    if not plays:
-        results.failure("Play structure", "No plays to test")
-        return
+def test_quiz_generation_levels(results: TestResults):
+    """Test 1: GET /api/quizzes/generate?level=1,2,3 -> 200, correct level, exactly 10 questions, expected fields, NO answer field"""
+    print("\n=== Testing Quiz Generation for All Levels ===")
     
-    required_fields = ["_id", "category", "name", "title", "objective", "key_rules", "roles", "keywords", "source"]
-    
-    for i, play in enumerate(plays[:3]):  # Test first 3 plays for structure
-        missing_fields = []
-        for field in required_fields:
-            if field not in play:
-                missing_fields.append(field)
-        
-        if missing_fields:
-            results.failure(f"Play {i+1} structure", f"Missing fields: {missing_fields}")
-        else:
-            # Check _id is string
-            if not isinstance(play["_id"], str):
-                results.failure(f"Play {i+1} _id type", f"_id is {type(play['_id'])}, expected string")
-            
-            # Check source.videoUrl exists
-            if "source" in play and isinstance(play["source"], dict):
-                if "videoUrl" not in play["source"]:
-                    results.failure(f"Play {i+1} source", "Missing source.videoUrl")
-                else:
-                    results.success(f"Play {i+1} has all required fields including source.videoUrl")
-            else:
-                results.failure(f"Play {i+1} source", "Missing or invalid source object")
-
-def test_category_filters(results: TestResults):
-    """Test 3: GET /api/plays?category=defense/offense/inbound filtre correctement."""
-    categories = ["defense", "offense", "inbound"]
-    
-    for category in categories:
+    for level in [1, 2, 3]:
+        print(f"\nTesting level {level}...")
         try:
-            response = requests.get(f"{API_BASE}/plays?category={category}", timeout=10)
-            if response.status_code == 200:
-                data = response.json()
-                if "plays" in data:
-                    plays = data["plays"]
-                    if plays:
-                        # Check all plays have the correct category
-                        wrong_category = [p for p in plays if p.get("category") != category]
-                        if wrong_category:
-                            results.failure(f"Category filter {category}", f"Found {len(wrong_category)} plays with wrong category")
-                        else:
-                            results.success(f"Category filter '{category}' works correctly ({len(plays)} plays)")
-                    else:
-                        results.failure(f"Category filter {category}", "No plays returned")
-                else:
-                    results.failure(f"Category filter {category}", "Response missing 'plays' array")
-            else:
-                results.failure(f"Category filter {category}", f"Status code {response.status_code}")
-        except Exception as e:
-            results.failure(f"Category filter {category}", f"Request failed: {str(e)}")
-
-def test_play_detail(results: TestResults, plays: List[Dict]):
-    """Test 4: GET /api/plays/{id} avec un id valide retourne play."""
-    if not plays:
-        results.failure("Play detail", "No plays available for testing")
-        return
-    
-    # Test with first play's ID
-    play_id = plays[0].get("_id")
-    if not play_id:
-        results.failure("Play detail", "First play has no _id")
-        return
-    
-    try:
-        response = requests.get(f"{API_BASE}/plays/{play_id}", timeout=10)
-        if response.status_code == 200:
+            response = requests.get(f"{API_BASE}/quizzes/generate?level={level}", timeout=10)
+            
+            if response.status_code != 200:
+                results.failure(f"Quiz generation level {level}", f"Status code {response.status_code}, response: {response.text}")
+                continue
+                
             data = response.json()
-            if "play" in data:
-                play = data["play"]
-                if play.get("_id") == play_id:
-                    results.success(f"Play detail for ID {play_id} returns correct play")
-                else:
-                    results.failure("Play detail", f"Returned play has different ID: {play.get('_id')}")
-            else:
-                results.failure("Play detail", "Response missing 'play' object")
-        else:
-            results.failure("Play detail", f"Status code {response.status_code}")
-    except Exception as e:
-        results.failure("Play detail", f"Request failed: {str(e)}")
+            
+            # Check structure
+            if "quiz" not in data:
+                results.failure(f"Quiz generation level {level}", "Missing 'quiz' field in response")
+                continue
+                
+            quiz = data["quiz"]
+            
+            # Check level is correct
+            if quiz.get("level") != level:
+                results.failure(f"Quiz generation level {level}", f"Expected level {level}, got {quiz.get('level')}")
+                continue
+            
+            # Check exactly 10 questions by default
+            questions = quiz.get("questions", [])
+            if len(questions) != 10:
+                results.failure(f"Quiz generation level {level}", f"Expected 10 questions, got {len(questions)}")
+                continue
+            
+            # Check expected fields and NO answer field
+            all_questions_valid = True
+            for i, question in enumerate(questions):
+                required_fields = ["id", "level", "type", "play_name", "prompt"]
+                missing_fields = [field for field in required_fields if field not in question]
+                if missing_fields:
+                    results.failure(f"Quiz generation level {level}", f"Question {i+1} missing fields: {missing_fields}")
+                    all_questions_valid = False
+                    break
+                    
+                # Critical: Check NO answer field
+                if "answer" in question:
+                    results.failure(f"Quiz generation level {level}", f"Question {i+1} contains 'answer' field (should be hidden)")
+                    all_questions_valid = False
+                    break
+            
+            if all_questions_valid:
+                results.success(f"Quiz generation level {level} - 200 status, correct level, 10 questions, required fields, NO answer field")
+                
+        except Exception as e:
+            results.failure(f"Quiz generation level {level}", f"Request failed: {str(e)}")
 
-def test_error_handling(results: TestResults):
-    """Test 5: Erreurs: GET /api/plays/INVALID_ID -> 400, GET /api/plays/{valid_but_missing} -> 404."""
+def test_category_filter(results: TestResults):
+    """Test 2: GET /api/quizzes/generate?level=1&category=defense -> all questions have play_category=defense"""
+    print("\n=== Testing Category Filter ===")
     
-    # Test invalid ID format (should return 400)
     try:
-        response = requests.get(f"{API_BASE}/plays/INVALID_ID", timeout=10)
+        response = requests.get(f"{API_BASE}/quizzes/generate?level=1&category=defense", timeout=10)
+        
+        if response.status_code != 200:
+            results.failure("Category filter defense", f"Status code {response.status_code}, response: {response.text}")
+            return
+            
+        data = response.json()
+        quiz = data.get("quiz", {})
+        questions = quiz.get("questions", [])
+        
+        if len(questions) == 0:
+            results.failure("Category filter defense", "No questions returned")
+            return
+        
+        # Check all questions have play_category=defense
+        defense_questions = [q for q in questions if q.get("play_category") == "defense"]
+        if len(defense_questions) == len(questions):
+            results.success(f"Category filter defense - all {len(questions)} questions have play_category=defense")
+        else:
+            results.failure("Category filter defense", f"Only {len(defense_questions)}/{len(questions)} questions have play_category=defense")
+            
+    except Exception as e:
+        results.failure("Category filter defense", f"Request failed: {str(e)}")
+
+def test_quiz_attempts_nominal(results: TestResults):
+    """Test 3.1: POST /api/quiz-attempts nominal case -> 200, returns score/total/corrections/streak/new_badges"""
+    print("\n=== Testing Quiz Attempts - Nominal Case ===")
+    
+    # First, get a quiz to have valid question IDs
+    try:
+        response = requests.get(f"{API_BASE}/quizzes/generate?level=1", timeout=10)
+        if response.status_code != 200:
+            results.failure("Quiz attempts nominal", f"Cannot get quiz for testing: {response.status_code}")
+            return None
+            
+        quiz_data = response.json()
+        questions = quiz_data["quiz"]["questions"]
+        question_ids = [q["id"] for q in questions]
+        
+        # Generate test user ID
+        user_id = f"test_user_{uuid.uuid4().hex[:8]}"
+        
+        # Generate random answers
+        answers = []
+        for q in questions:
+            if q.get("type") == "mcq":
+                # Random MCQ answer (A, B, C, D)
+                answers.append({"question_id": q["id"], "value": "A"})
+            else:
+                # True/False question
+                answers.append({"question_id": q["id"], "value": True})
+        
+        attempt_payload = {
+            "user_id": user_id,
+            "level": 1,
+            "question_ids": question_ids,
+            "answers": answers,
+            "duration_sec": 120
+        }
+        
+        response = requests.post(f"{API_BASE}/quiz-attempts", json=attempt_payload, timeout=10)
+        
+        if response.status_code != 200:
+            results.failure("Quiz attempts nominal", f"Status code {response.status_code}, response: {response.text}")
+            return None
+            
+        data = response.json()
+        result = data.get("result", {})
+        
+        # Check required fields in response
+        required_fields = ["score", "total", "streak", "new_badges", "corrections"]
+        missing_fields = [field for field in required_fields if field not in result]
+        if missing_fields:
+            results.failure("Quiz attempts nominal", f"Missing fields in result: {missing_fields}")
+            return user_id
+        
+        # Check corrections have correct_answer
+        corrections = result.get("corrections", [])
+        if corrections:
+            first_correction = corrections[0]
+            if "correct_answer" not in first_correction:
+                results.failure("Quiz attempts nominal", "Corrections missing correct_answer field")
+                return user_id
+        
+        results.success(f"Quiz attempts nominal - 200 status, score: {result.get('score')}/{result.get('total')}, streak: {result.get('streak')}, corrections with correct_answer")
+        return user_id
+        
+    except Exception as e:
+        results.failure("Quiz attempts nominal", f"Request failed: {str(e)}")
+        return None
+
+def test_quiz_attempts_errors(results: TestResults):
+    """Test 3.2 & 3.3: POST /api/quiz-attempts error cases -> 400"""
+    print("\n=== Testing Quiz Attempts - Error Cases ===")
+    
+    # Get valid question IDs for testing
+    try:
+        response = requests.get(f"{API_BASE}/quizzes/generate?level=1", timeout=10)
+        if response.status_code != 200:
+            results.failure("Quiz attempts errors setup", "Cannot get quiz for error testing")
+            return
+            
+        quiz_data = response.json()
+        questions = quiz_data["quiz"]["questions"]
+        question_ids = [q["id"] for q in questions]
+        answers = [{"question_id": q["id"], "value": "A"} for q in questions]
+        
+        user_id = f"test_user_{uuid.uuid4().hex[:8]}"
+        
+        # Test 3.2: Error case - invalid level=9
+        invalid_level_payload = {
+            "user_id": user_id,
+            "level": 9,  # Invalid level
+            "question_ids": question_ids,
+            "answers": answers,
+            "duration_sec": 120
+        }
+        
+        response = requests.post(f"{API_BASE}/quiz-attempts", json=invalid_level_payload, timeout=10)
+        
         if response.status_code == 400:
-            results.success("Invalid ID returns 400 error")
+            results.success("Quiz attempts error level=9 - correctly returns 400")
         else:
-            results.failure("Invalid ID error", f"Expected 400, got {response.status_code}")
+            results.failure("Quiz attempts error level=9", f"Expected 400, got {response.status_code}")
+        
+        # Test 3.3: Error case - invalid question_id
+        invalid_qid_payload = {
+            "user_id": user_id,
+            "level": 1,
+            "question_ids": ["invalid_question_id_123"],
+            "answers": [{"question_id": "invalid_question_id_123", "value": "A"}],
+            "duration_sec": 120
+        }
+        
+        response = requests.post(f"{API_BASE}/quiz-attempts", json=invalid_qid_payload, timeout=10)
+        
+        if response.status_code == 400:
+            results.success("Quiz attempts error invalid question_id - correctly returns 400")
+        else:
+            results.failure("Quiz attempts error invalid question_id", f"Expected 400, got {response.status_code}")
+            
     except Exception as e:
-        results.failure("Invalid ID error", f"Request failed: {str(e)}")
+        results.failure("Quiz attempts errors", f"Request failed: {str(e)}")
+
+def test_quiz_attempts_list(results: TestResults, user_id: str):
+    """Test 4: GET /api/quiz-attempts?user_id=... -> 200, returns attempts sorted desc"""
+    print("\n=== Testing Quiz Attempts List ===")
     
-    # Test valid but non-existent ID (should return 404)
-    # Using a valid ObjectId format that doesn't exist
-    fake_id = "507f1f77bcf86cd799439011"
+    if not user_id:
+        results.failure("Quiz attempts list", "No user_id available for testing")
+        return
+    
     try:
-        response = requests.get(f"{API_BASE}/plays/{fake_id}", timeout=10)
-        if response.status_code == 404:
-            results.success("Non-existent valid ID returns 404 error")
+        response = requests.get(f"{API_BASE}/quiz-attempts?user_id={user_id}", timeout=10)
+        
+        if response.status_code != 200:
+            results.failure("Quiz attempts list", f"Status code {response.status_code}, response: {response.text}")
+            return
+        
+        data = response.json()
+        attempts = data.get("attempts", [])
+        
+        if len(attempts) == 0:
+            results.failure("Quiz attempts list", "No attempts returned")
+            return
+        
+        # Check if sorted by created_at desc (most recent first)
+        if len(attempts) > 1:
+            first_date = attempts[0].get("created_at")
+            second_date = attempts[1].get("created_at")
+            if first_date and second_date and first_date >= second_date:
+                results.success(f"Quiz attempts list - 200 status, {len(attempts)} attempts sorted desc by created_at")
+            else:
+                results.failure("Quiz attempts list", "Attempts not properly sorted by created_at desc")
         else:
-            results.failure("Non-existent ID error", f"Expected 404, got {response.status_code}")
+            # Check structure of the attempt
+            first_attempt = attempts[0]
+            required_fields = ["user_id", "level", "created_at", "score", "duration_sec"]
+            missing_fields = [field for field in required_fields if field not in first_attempt]
+            if missing_fields:
+                results.failure("Quiz attempts list", f"Attempt missing fields: {missing_fields}")
+            else:
+                results.success(f"Quiz attempts list - 200 status, {len(attempts)} attempt with required fields")
+        
     except Exception as e:
-        results.failure("Non-existent ID error", f"Request failed: {str(e)}")
+        results.failure("Quiz attempts list", f"Request failed: {str(e)}")
 
 def main():
-    """Run all backend tests for Phase A playbook API."""
-    print("🏀 Starting Backend API Tests - Phase A Playbook")
+    """Run all backend tests for Phase B Quiz functionality."""
+    print("🏀 Starting Backend API Tests - Phase B Quiz")
     print("=" * 60)
     
     results = TestResults()
     
-    # Test 6: Root endpoint
-    test_root_endpoint(results)
+    # Test 1: Quiz generation for all levels
+    test_quiz_generation_levels(results)
     
-    # Test 1: Get plays list
-    plays = test_plays_list(results)
+    # Test 2: Category filter
+    test_category_filter(results)
     
-    # Test 2: Play structure validation
-    test_play_structure(results, plays)
+    # Test 3.1: Quiz attempts nominal case
+    user_id = test_quiz_attempts_nominal(results)
     
-    # Test 3: Category filtering
-    test_category_filters(results)
+    # Test 3.2 & 3.3: Quiz attempts error cases
+    test_quiz_attempts_errors(results)
     
-    # Test 4: Play detail endpoint
-    test_play_detail(results, plays)
-    
-    # Test 5: Error handling
-    test_error_handling(results)
+    # Test 4: Quiz attempts list
+    test_quiz_attempts_list(results, user_id)
     
     print("\n" + "=" * 60)
     success = results.summary()
     
     if success:
-        print("🎉 All backend tests passed!")
+        print("🎉 All Phase B backend tests passed!")
         return 0
     else:
-        print("💥 Some backend tests failed!")
+        print("💥 Some Phase B backend tests failed!")
         return 1
 
 if __name__ == "__main__":
