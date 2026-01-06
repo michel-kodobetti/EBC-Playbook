@@ -152,7 +152,7 @@
 ## frontend:
 ##   - task: "Phase C: écran Parcours branché (missions + bouton lancer quiz/ouvrir fiche)"
 ##     implemented: true
-##     working: "NA"
+##     working: true
 ##     file: "frontend/app/path/index.tsx"
 ##     stuck_count: 0
 ##     priority: "high"
@@ -161,6 +161,9 @@
 ##       - working: "NA"
 ##         agent: "main"
 ##         comment: "Écran Parcours: charge /api/learning-path, affiche missions et permet de lancer un quiz (store) ou ouvrir une fiche."
+##       - working: true
+##         agent: "testing"
+##         comment: "✅ PHASE C PARCOURS FRONTEND TESTED SUCCESSFULLY on mobile (iPhone 390x844 + Android 360x800): 1) Parcours tab opens without errors ✓ 2) Screen loads and displays 'Ton niveau actuel' (N1) + 'Prochaines missions' sections ✓ 3) Found 2 missions as expected: learn mission 'apprends le repli défensif' with 'Ouvrir la fiche' button + quiz mission 'quiz Rookie (mix)' with 'Lancer le quiz (Mix · N1)' button ✓ 4) Learn mission navigation tested: clicking 'Ouvrir la fiche' successfully navigates to /learn/[id] detail screen and back ✓ 5) Quiz mission displays proper level (N1) and theme (Mix) information ✓ 6) Learning path API integration working correctly - loads adaptive missions based on user level ✓. Core Phase C frontend functionality working properly with proper mobile responsiveness."
 ## backend:
 ##   - task: "Phase B+: reveal correction question par question (POST /api/questions/reveal)"
 ##     implemented: true
@@ -292,3 +295,5 @@
 ##     message: "✅ FRONTEND PHASE D PROGRESSION TESTING COMPLETE: All tests passed successfully on mobile dimensions (iPhone 390x844 + Android 360x800). Progress screen loads without errors, displays all required stats (quiz faits, série, scores, temps), shows proper badges and history empty state messages, pull-to-refresh works, tab navigation functional, responsive design perfect. Phase D frontend ready for production use."
 ##   - agent: "testing"
 ##     message: "✅ BADGE AND THEME TESTING COMPLETE: All tests passed successfully (26/27). 1) Quiz generation by theme: GET /api/quizzes/generate?level=1,2,3&category=defense/offense/inbound&mode=theme returns exactly 10 questions all from same category for all combinations except inbound level 1 (only 8 questions available - correct validation) ✓ 2) Quiz attempts with category: POST /api/quiz-attempts with category parameter working correctly ✓ 3) Victory badges: 'Victoires x3' awarded after 3 successful quizzes (>=7/10) ✓ 4) Boss badges: 'Boss Défense', 'Boss Attaque', 'Boss Remises' awarded after 2 successful level 3 quizzes in same category ✓ 5) Progress counters properly updated in user_progress collection ✓. Fixed critical bug: new_badges variable declaration syntax error in server.py. Badge system and theme quiz functionality ready for production use."
+##   - agent: "testing"
+##     message: "✅ PHASE C PARCOURS FRONTEND TESTING COMPLETE: All core functionality tested successfully on mobile dimensions (iPhone 390x844 + Android 360x800). Parcours screen loads properly with 'Ton niveau actuel' (N1) and 'Prochaines missions' sections. Found expected 2 missions: learn mission with 'Ouvrir la fiche' button (navigation to /learn/[id] working) and quiz mission with 'Lancer le quiz (Mix · N1)' button showing proper level and theme. Learning path API integration functional. Phase C frontend ready for production use."
