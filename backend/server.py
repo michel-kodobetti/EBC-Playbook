@@ -20,6 +20,7 @@ from src.seed_data import (
     SEEDED_PLAYS,
     VIDEO_START_SEC_BY_NAME,
 )
+from src.seed_questions import SEED_QUESTIONS
 
 
 ROOT_DIR = Path(__file__).parent
@@ -115,6 +116,69 @@ class PlayPublic(BaseModel):
     source: Optional[PlaySource] = None
 
 
+# -----------------------------
+# Quiz models (Phase B)
+# -----------------------------
+
+
+class QuestionPublic(BaseModel):
+    id: str = Field(alias="_id")
+    level: int
+    type: str  # mcq | true_false
+    play_id: Optional[str] = None
+    play_name: str
+    play_category: Optional[str] = None
+    prompt: str
+    choices: Optional[List[str]] = None
+    explanation: Optional[str] = None
+
+
+class QuizPublic(BaseModel):
+    level: int
+    questions: List[QuestionPublic]
+
+
+class QuizGenerateResponse(BaseModel):
+    quiz: QuizPublic
+
+
+class AnswerIn(BaseModel):
+    question_id: str
+    value: Any
+
+
+class QuizAttemptCreate(BaseModel):
+    user_id: str
+    level: int
+    question_ids: List[str]
+    answers: List[AnswerIn]
+    duration_sec: int
+
+
+class Correction(BaseModel):
+    question_id: str
+    correct: bool
+    correct_answer: Any
+    prompt: str
+    type: str
+    choices: Optional[List[str]] = None
+    explanation: Optional[str] = None
+    play_name: Optional[str] = None
+
+
+class QuizAttemptResult(BaseModel):
+    score: int
+    total: int
+    duration_sec: int
+    streak: int
+    new_badges: List[str] = []
+    corrections: List[Correction]
+
+
+class QuizAttemptResponse(BaseModel):
+    result: QuizAttemptResult
+
+
 @api_router.get("/plays")
 async def list_plays(category: Optional[str] = None):
     query: dict = {}
@@ -135,6 +199,180 @@ async def get_play(play_id: str):
     if not play:
         raise HTTPException(status_code=404, detail="Jeu introuvable")
     return {"play": clean_mongo(play)}
+
+
+# -----------------------------
+# Quiz endpoints (Phase B)
+# -----------------------------
+
+
+@api_router.get("/quizzes/generate", response_model=QuizGenerateResponse)
+async def generate_quiz(level: int, limit: int = 10, category: Optional[str] = None):
+    if level not in (1, 2, 3):
+        raise HTTPException(status_code=400, detail="level doit être 1, 2 ou 3")
+    if limit <= 0 or limit > 30:
+        raise HTTPException(status_code=400, detail="limit invalide")
+
+    query: dict = {"level": int(level)}
+    if category:
+        query["play_category"] = category
+
+    pipeline = [{"$match": query}, {"$sample": {"size": int(limit)}}]
+    docs = await db.questions.aggregate(pipeline).to_list(length=limit)
+
+    if len(docs) < limit:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Pas assez de questions pour level={level} (besoin {limit}, dispo {len(docs)})",
+        )
+
+    # Hide answers
+    for d in docs:
+        d["_id"] = oid_str(d.get("_id"))
+        d.pop("answer", None)
+        if isinstance(d.get("play_id"), ObjectId):
+            d["play_id"] = oid_str(d.get("play_id"))
+
+    return {"quiz": {"level": int(level), "questions": docs}}
+
+
+@api_router.post("/quiz-attempts", response_model=QuizAttemptResponse)
+async def submit_quiz_attempt(payload: QuizAttemptCreate):
+    if payload.level not in (1, 2, 3):
+        raise HTTPException(status_code=400, detail="level doit être 1, 2 ou 3")
+    if payload.duration_sec < 0:
+        raise HTTPException(status_code=400, detail="duration_sec invalide")
+    if len(payload.question_ids) == 0:
+        raise HTTPException(status_code=400, detail="question_ids vide")
+
+    # Map answers by question_id
+    answers_by_id: dict[str, Any] = {a.question_id: a.value for a in payload.answers}
+
+    # Fetch questions
+    oids: list[ObjectId] = []
+    for qid in payload.question_ids:
+        try:
+            oids.append(ObjectId(qid))
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"question_id invalide: {qid}") from e
+
+    questions = await db.questions.find({"_id": {"$in": oids}}).to_list(length=len(oids))
+    if len(questions) != len(oids):
+        raise HTTPException(status_code=400, detail="Certaines questions sont introuvables")
+
+    score = 0
+    corrections: list[dict] = []
+
+    for q in questions:
+        qid_str = oid_str(q.get("_id"))
+        q_type = q.get("type")
+        correct_answer = q.get("answer")
+        user_value = answers_by_id.get(qid_str)
+
+        # Normalize MCQ answer to upper-case letter
+        if q_type == "mcq" and isinstance(user_value, str):
+            user_value = user_value.strip().upper()
+
+        is_correct = user_value == correct_answer
+        if is_correct:
+            score += 1
+
+        corrections.append(
+            {
+                "question_id": qid_str,
+                "correct": bool(is_correct),
+                "correct_answer": correct_answer,
+                "prompt": q.get("prompt"),
+                "type": q_type,
+                "choices": q.get("choices"),
+                "explanation": q.get("explanation"),
+                "play_name": q.get("play_name"),
+            }
+        )
+
+    total = len(questions)
+
+    # Define "pass" = >= 70%
+    pass_threshold = int((total * 0.7) + 0.9999)
+    passed = score >= pass_threshold
+
+    # Streak: consecutive passed quizzes
+    last = await db.quiz_attempts.find({"user_id": payload.user_id}).sort("created_at", -1).limit(1).to_list(1)
+    prev_streak = int(last[0].get("streak_after", 0)) if last else 0
+    streak_after = (prev_streak + 1) if passed else 0
+
+    # Badges (simple MVP): streak milestones
+    new_badges: list[str] = []
+    progress = await db.user_progress.find_one({"user_id": payload.user_id})
+    existing_badges = set((progress or {}).get("badges", []))
+
+    def award(badge: str):
+        if badge not in existing_badges:
+            new_badges.append(badge)
+            existing_badges.add(badge)
+
+    if streak_after >= 3:
+        award("Série x3")
+    if streak_after >= 5:
+        award("Série x5")
+
+    attempt_doc = {
+        "user_id": payload.user_id,
+        "level": int(payload.level),
+        "created_at": datetime.utcnow(),
+        "question_ids": payload.question_ids,
+        "answers": [a.dict() for a in payload.answers],
+        "score": int(score),
+        "duration_sec": int(payload.duration_sec),
+        "streak_after": int(streak_after),
+    }
+    await db.quiz_attempts.insert_one(attempt_doc)
+
+    # Upsert progress
+    best_streak = max(int((progress or {}).get("best_streak", 0)), streak_after)
+    await db.user_progress.update_one(
+        {"user_id": payload.user_id},
+        {
+            "$set": {
+                "user_id": payload.user_id,
+                "current_streak": streak_after,
+                "best_streak": best_streak,
+                "badges": list(existing_badges),
+                "updated_at": datetime.utcnow(),
+            }
+        },
+        upsert=True,
+    )
+
+    return {
+        "result": {
+            "score": score,
+            "total": total,
+            "duration_sec": payload.duration_sec,
+            "streak": streak_after,
+            "new_badges": new_badges,
+            "corrections": corrections,
+        }
+    }
+
+
+@api_router.get("/quiz-attempts")
+async def list_quiz_attempts(user_id: str, limit: int = 50):
+    if limit <= 0 or limit > 200:
+        raise HTTPException(status_code=400, detail="limit invalide")
+
+    attempts = (
+        await db.quiz_attempts.find({"user_id": user_id})
+        .sort("created_at", -1)
+        .limit(int(limit))
+        .to_list(int(limit))
+    )
+
+    # Clean ids
+    for a in attempts:
+        a["_id"] = oid_str(a.get("_id"))
+
+    return {"attempts": attempts}
 
 
 @app.on_event("startup")
@@ -166,6 +404,31 @@ async def seed_if_needed():
         existing = await db.plays.count_documents({"name": name})
         if existing == 0:
             await db.plays.insert_one(play)
+
+    # Seed questions (only if empty)
+    q_count = await db.questions.count_documents({})
+    if q_count == 0:
+        logger.info("Seeding questions collection...")
+        plays = await db.plays.find({}).to_list(500)
+        plays_by_name = {p.get("name"): p for p in plays}
+
+        docs = []
+        for q in SEED_QUESTIONS:
+            play = plays_by_name.get(q.get("play_name"))
+            if not play:
+                # If a question points to a missing play, skip it (keeps seed resilient)
+                continue
+            doc = {**q}
+            doc["play_id"] = play.get("_id")
+            doc["play_category"] = play.get("category")
+            docs.append(doc)
+
+        if len(docs) < 30:
+            logger.warning("Question seed seems low (%s).", len(docs))
+
+        if docs:
+            await db.questions.insert_many(docs)
+        logger.info("Seed questions done (%s).", len(docs))
 
     # Ensure video timestamps exist for known plays (so the video opens at the right moment)
     # We update even if videoStartSec already exists, because timings may evolve.
