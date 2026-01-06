@@ -9,12 +9,10 @@ Focus:
 3) Basic smoke: /api/plays, /api/quizzes/generate.
 """
 
-import asyncio
 import json
 import sys
+import requests
 from typing import Any, Dict, List
-
-import aiohttp
 
 
 # Backend URL from frontend/.env
@@ -22,16 +20,7 @@ BACKEND_URL = "https://play-scholar-1.preview.emergentagent.com/api"
 
 class DeploymentTester:
     def __init__(self):
-        self.session = None
         self.test_results = []
-        
-    async def __aenter__(self):
-        self.session = aiohttp.ClientSession()
-        return self
-        
-    async def __aexit__(self, exc_type, exc_val, exc_tb):
-        if self.session:
-            await self.session.close()
     
     def log_test(self, test_name: str, passed: bool, details: str = ""):
         """Log test result"""
