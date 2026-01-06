@@ -125,6 +125,21 @@ EXTRA_QUESTIONS = [
     # -----------------
     {
         "level": 3,
+    {
+        "level": 3,
+        "type": "mcq",
+        "play_name": "Contre-attaque",
+        "prompt": "En contre-attaque, si tu n’as pas de tir rapide, tu fais quoi ensuite ?",
+        "choices": [
+            "tu cries 'TRAP'",
+            "tu t’équilibres et tu enchaînes en attaque placée",
+            "tu fais une remise",
+            "tu restes au milieu sans bouger",
+        ],
+        "answer": "B",
+        "explanation": "Si pas de tir rapide: on s’équilibre (trailers, opposé) et on enchaîne en attaque placée.",
+    },
+
         "type": "mcq",
         "play_name": "Attaque placée complète",
         "prompt": "En attaque placée complète, si tu reçois la balle, le playbook dit de…",
