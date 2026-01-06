@@ -467,14 +467,395 @@ def test_smoke_test_attempts_consistency(results: TestResults):
     except Exception as e:
         results.failure("Attempts consistency", f"Request failed: {str(e)}")
 
+# ===== NEW BADGE AND THEME TESTING FUNCTIONS =====
+
+def test_quiz_generation_by_theme(results: TestResults):
+    """Test 1: Quiz generation by theme for all categories and levels"""
+    print("\n=== Testing Quiz Generation by Theme ===")
+    
+    categories = ["defense", "offense", "inbound"]
+    levels = [1, 2, 3]
+    
+    for category in categories:
+        for level in levels:
+            test_name = f"Quiz theme {category} level {level}"
+            
+            try:
+                url = f"{API_BASE}/quizzes/generate?level={level}&category={category}&mode=theme"
+                response = requests.get(url, timeout=10)
+                
+                if response.status_code != 200:
+                    results.failure(test_name, f"Status {response.status_code}: {response.text}")
+                    continue
+                
+                data = response.json()
+                
+                # Verify response structure
+                if "quiz" not in data:
+                    results.failure(test_name, "Missing 'quiz' in response")
+                    continue
+                
+                quiz = data["quiz"]
+                questions = quiz.get("questions", [])
+                
+                # Verify exactly 10 questions
+                if len(questions) != 10:
+                    results.failure(test_name, f"Expected 10 questions, got {len(questions)}")
+                    continue
+                
+                # Verify all questions have unique play_category matching the requested category
+                categories_found = set()
+                all_same_category = True
+                
+                for q in questions:
+                    q_category = q.get("play_category")
+                    if q_category != category:
+                        all_same_category = False
+                        break
+                    categories_found.add(q_category)
+                
+                if not all_same_category:
+                    results.failure(test_name, f"Not all questions have play_category={category}")
+                    continue
+                
+                if len(categories_found) != 1 or category not in categories_found:
+                    results.failure(test_name, f"Expected unique category {category}, found {categories_found}")
+                    continue
+                
+                # Verify required fields in questions
+                required_fields = ["_id", "level", "type", "play_name", "prompt"]
+                all_valid = True
+                
+                for q in questions:
+                    for field in required_fields:
+                        if field not in q:
+                            results.failure(test_name, f"Missing field '{field}' in question")
+                            all_valid = False
+                            break
+                    
+                    # Verify no answer field is exposed
+                    if "answer" in q:
+                        results.failure(test_name, "Answer field should not be present in questions")
+                        all_valid = False
+                        break
+                    
+                    if not all_valid:
+                        break
+                
+                if all_valid:
+                    results.success(f"{test_name} - 10 questions, all {category} category, proper structure")
+                    
+            except Exception as e:
+                results.failure(test_name, f"Request failed: {str(e)}")
+
+def get_correct_answers(question_ids: List[str]) -> Dict[str, Any]:
+    """Get correct answers for questions using the reveal endpoint"""
+    correct_answers = {}
+    
+    for qid in question_ids:
+        try:
+            payload = {"question_id": qid}
+            response = requests.post(f"{API_BASE}/questions/reveal", json=payload, timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                correct_answers[qid] = data.get("correct_answer")
+            else:
+                # Fallback to a reasonable guess
+                correct_answers[qid] = "A"  # Default for MCQ
+        except:
+            correct_answers[qid] = "A"  # Default fallback
+    
+    return correct_answers
+
+def test_quiz_attempts_with_category(results: TestResults):
+    """Test 2: Quiz attempts with category parameter"""
+    print("\n=== Testing Quiz Attempts with Category ===")
+    
+    test_name = "Quiz attempt with category=defense level=3"
+    
+    try:
+        # Get a quiz first
+        url = f"{API_BASE}/quizzes/generate?level=3&category=defense&mode=theme"
+        response = requests.get(url, timeout=10)
+        
+        if response.status_code != 200:
+            results.failure(test_name, f"Failed to get quiz: {response.status_code}")
+            return None
+        
+        quiz_data = response.json()
+        questions = quiz_data["quiz"]["questions"]
+        question_ids = [q["_id"] for q in questions]
+        
+        # Create answers - try to get correct answers
+        correct_answers = get_correct_answers(question_ids)
+        
+        answers = []
+        for qid in question_ids:
+            correct_answer = correct_answers.get(qid, "A")
+            answers.append({
+                "question_id": qid,
+                "value": correct_answer
+            })
+        
+        # Generate test user ID
+        user_id = f"test_badges_user_{uuid.uuid4().hex[:8]}"
+        
+        # Submit quiz attempt
+        payload = {
+            "user_id": user_id,
+            "level": 3,
+            "category": "defense",
+            "question_ids": question_ids,
+            "answers": answers,
+            "duration_sec": 120
+        }
+        
+        response = requests.post(f"{API_BASE}/quiz-attempts", json=payload, timeout=10)
+        
+        if response.status_code != 200:
+            results.failure(test_name, f"Status {response.status_code}: {response.text}")
+            return None
+        
+        # Verify response structure
+        data = response.json()
+        if "result" not in data:
+            results.failure(test_name, "Missing 'result' in response")
+            return None
+        
+        result = data["result"]
+        required_fields = ["score", "total", "duration_sec", "streak", "new_badges", "corrections"]
+        
+        for field in required_fields:
+            if field not in result:
+                results.failure(test_name, f"Missing field '{field}' in result")
+                return None
+        
+        results.success(f"{test_name} - Score: {result['score']}/{result['total']}, Streak: {result['streak']}")
+        return user_id
+        
+    except Exception as e:
+        results.failure(test_name, f"Request failed: {str(e)}")
+        return None
+
+def test_victory_badges(results: TestResults):
+    """Test 3: Victory badges after 3 successful quizzes"""
+    print("\n=== Testing Victory x3 Badge ===")
+    
+    test_name = "Victory x3 badge after 3 successful quizzes"
+    user_id = f"test_victory_badges_{uuid.uuid4().hex[:8]}"
+    
+    try:
+        # Make 3 successful quiz attempts
+        for attempt in range(3):
+            # Get a quiz
+            response = requests.get(f"{API_BASE}/quizzes/generate?level=1&category=defense&mode=theme", timeout=10)
+            
+            if response.status_code != 200:
+                results.failure(test_name, f"Failed to get quiz for attempt {attempt+1}")
+                return
+            
+            quiz_data = response.json()
+            questions = quiz_data["quiz"]["questions"]
+            question_ids = [q["_id"] for q in questions]
+            
+            # Force at least 7/10 correct (70% pass threshold)
+            correct_answers = get_correct_answers(question_ids)
+            
+            answers = []
+            for i, qid in enumerate(question_ids):
+                if i < 7:  # First 7 correct
+                    correct_answer = correct_answers.get(qid, "A")
+                    answers.append({"question_id": qid, "value": correct_answer})
+                else:  # Rest wrong
+                    wrong_answer = "WRONG"
+                    answers.append({"question_id": qid, "value": wrong_answer})
+            
+            # Submit quiz attempt
+            payload = {
+                "user_id": user_id,
+                "level": 1,
+                "category": "defense",
+                "question_ids": question_ids,
+                "answers": answers,
+                "duration_sec": 90
+            }
+            
+            response = requests.post(f"{API_BASE}/quiz-attempts", json=payload, timeout=10)
+            
+            if response.status_code != 200:
+                results.failure(test_name, f"Failed quiz attempt {attempt+1}: {response.status_code}")
+                return
+            
+            result = response.json()["result"]
+            
+            # Check for badge on 3rd attempt
+            if attempt == 2:  # 3rd attempt (0-indexed)
+                new_badges = result.get("new_badges", [])
+                if "Victoires x3" in new_badges:
+                    results.success(f"{test_name} - Badge 'Victoires x3' awarded after 3 successful quizzes")
+                    return
+        
+        # If we get here, badge wasn't awarded
+        results.failure(test_name, "Badge 'Victoires x3' not awarded after 3 successful attempts")
+        
+    except Exception as e:
+        results.failure(test_name, f"Request failed: {str(e)}")
+
+def test_boss_badges(results: TestResults):
+    """Test 4: Boss badges after 2 successful level 3 quizzes in same category"""
+    print("\n=== Testing Boss Badges ===")
+    
+    categories_to_test = [("defense", "Boss Défense"), ("offense", "Boss Attaque"), ("inbound", "Boss Remises")]
+    
+    for category, expected_badge in categories_to_test:
+        test_name = f"Boss badge '{expected_badge}' for category {category}"
+        user_id = f"test_boss_{category}_{uuid.uuid4().hex[:8]}"
+        
+        try:
+            # Make 2 successful level 3 attempts in this category
+            for attempt in range(2):
+                # Get a level 3 quiz for this category
+                response = requests.get(f"{API_BASE}/quizzes/generate?level=3&category={category}&mode=theme", timeout=10)
+                
+                if response.status_code != 200:
+                    results.failure(test_name, f"Failed to get level 3 {category} quiz")
+                    break
+                
+                quiz_data = response.json()
+                questions = quiz_data["quiz"]["questions"]
+                question_ids = [q["_id"] for q in questions]
+                
+                # Force at least 7/10 correct answers
+                correct_answers = get_correct_answers(question_ids)
+                
+                answers = []
+                for i, qid in enumerate(question_ids):
+                    if i < 7:  # First 7 correct
+                        correct_answer = correct_answers.get(qid, "A")
+                        answers.append({"question_id": qid, "value": correct_answer})
+                    else:  # Rest wrong
+                        wrong_answer = "WRONG"
+                        answers.append({"question_id": qid, "value": wrong_answer})
+                
+                # Submit quiz attempt
+                payload = {
+                    "user_id": user_id,
+                    "level": 3,
+                    "category": category,
+                    "question_ids": question_ids,
+                    "answers": answers,
+                    "duration_sec": 150
+                }
+                
+                response = requests.post(f"{API_BASE}/quiz-attempts", json=payload, timeout=10)
+                
+                if response.status_code != 200:
+                    results.failure(test_name, f"Failed boss quiz attempt {attempt+1}")
+                    break
+                
+                # Check for badge on 2nd attempt
+                if attempt == 1:  # 2nd attempt (0-indexed)
+                    result = response.json()["result"]
+                    new_badges = result.get("new_badges", [])
+                    if expected_badge in new_badges:
+                        results.success(f"{test_name} - Badge '{expected_badge}' awarded after 2 boss {category} quizzes")
+                        break
+            else:
+                # If we completed both attempts without getting the badge
+                results.failure(test_name, f"Badge '{expected_badge}' not awarded after 2 boss {category} attempts")
+                
+        except Exception as e:
+            results.failure(test_name, f"Request failed: {str(e)}")
+
+def test_progress_counters_update(results: TestResults):
+    """Test 5: Verify progress counters are updated correctly"""
+    print("\n=== Testing Progress Counters Update ===")
+    
+    test_name = "Progress counters verification"
+    user_id = f"test_progress_{uuid.uuid4().hex[:8]}"
+    
+    try:
+        # Make a quiz attempt first
+        response = requests.get(f"{API_BASE}/quizzes/generate?level=2&category=offense&mode=theme", timeout=10)
+        
+        if response.status_code != 200:
+            results.failure(test_name, "Failed to get quiz for progress test")
+            return
+        
+        quiz_data = response.json()
+        questions = quiz_data["quiz"]["questions"]
+        question_ids = [q["_id"] for q in questions]
+        
+        # Make a successful attempt
+        correct_answers = get_correct_answers(question_ids)
+        answers = []
+        for i, qid in enumerate(question_ids):
+            if i < 8:  # 8/10 correct (80%)
+                correct_answer = correct_answers.get(qid, "A")
+                answers.append({"question_id": qid, "value": correct_answer})
+            else:
+                answers.append({"question_id": qid, "value": "WRONG"})
+        
+        payload = {
+            "user_id": user_id,
+            "level": 2,
+            "category": "offense",
+            "question_ids": question_ids,
+            "answers": answers,
+            "duration_sec": 100
+        }
+        
+        response = requests.post(f"{API_BASE}/quiz-attempts", json=payload, timeout=10)
+        
+        if response.status_code != 200:
+            results.failure(test_name, f"Failed to submit quiz attempt: {response.status_code}")
+            return
+        
+        # Now check progress overview
+        response = requests.get(f"{API_BASE}/progress/overview?user_id={user_id}", timeout=10)
+        
+        if response.status_code != 200:
+            results.failure(test_name, f"Failed to get progress overview: {response.status_code}")
+            return
+        
+        data = response.json()
+        
+        # Verify structure
+        required_fields = ["user_id", "badges", "streak", "stats"]
+        for field in required_fields:
+            if field not in data:
+                results.failure(test_name, f"Missing field '{field}' in progress overview")
+                return
+        
+        stats = data["stats"]
+        
+        # Verify we have the attempt recorded
+        if stats.get("attempts", 0) == 0:
+            results.failure(test_name, "No quiz attempts recorded in progress")
+            return
+        
+        # Verify by_level stats
+        by_level = stats.get("by_level", {})
+        level_2_stats = by_level.get("2", {})
+        
+        if level_2_stats.get("attempts", 0) == 0:
+            results.failure(test_name, "Level 2 attempts not recorded in by_level stats")
+            return
+        
+        results.success(f"{test_name} - Progress counters updated: {stats['attempts']} attempts, level 2: {level_2_stats.get('attempts', 0)} attempts")
+        
+    except Exception as e:
+        results.failure(test_name, f"Request failed: {str(e)}")
+
 def main():
-    """Run all backend tests for Phase B Quiz and Phase D Progress functionality."""
-    print("🏀 Starting Backend API Tests - Phase B Quiz + Phase D Progress")
+    """Run all backend tests including new badge and theme functionality."""
+    print("🏀 Starting Backend API Tests - Badge and Theme Quiz Testing")
     print("=" * 60)
     
     results = TestResults()
     
-    # Phase B Tests
+    # Original Phase B Tests
     print("\n🔵 PHASE B TESTS - Quiz Functionality")
     test_quiz_generation_levels(results)
     test_category_filter(results)
@@ -482,18 +863,26 @@ def main():
     test_quiz_attempts_errors(results)
     test_quiz_attempts_list(results, user_id)
     
-    # Phase D Tests
+    # Original Phase D Tests
     print("\n🟢 PHASE D TESTS - Progress Overview")
     test_progress_overview_with_existing_user(results)
     test_progress_overview_new_user(results)
     test_streak_integer_types(results)
     test_smoke_test_attempts_consistency(results)
     
+    # NEW Badge and Theme Tests
+    print("\n🏆 NEW BADGE AND THEME TESTS")
+    test_quiz_generation_by_theme(results)
+    category_user_id = test_quiz_attempts_with_category(results)
+    test_victory_badges(results)
+    test_boss_badges(results)
+    test_progress_counters_update(results)
+    
     print("\n" + "=" * 60)
     success = results.summary()
     
     if success:
-        print("🎉 All Phase B + Phase D backend tests passed!")
+        print("🎉 All backend tests passed including new badge and theme functionality!")
         return 0
     else:
         print("💥 Some backend tests failed!")
