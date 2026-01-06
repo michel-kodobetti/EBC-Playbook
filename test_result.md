@@ -119,6 +119,31 @@
 ##         agent: "testing"
 ##         comment: "✅ ALL PHASE B BACKEND TESTS PASSED (8/8): 1) GET /api/quizzes/generate?level=1,2,3 returns 200, correct level, exactly 10 questions, required fields (_id, level, type, play_name, prompt), NO answer field ✓ 2) Category filter: GET /api/quizzes/generate?level=1&category=defense&limit=5 returns 5 questions all with play_category=defense ✓ 3) POST /api/quiz-attempts nominal case returns 200, score/total/corrections with correct_answer/streak/new_badges ✓ 4) POST /api/quiz-attempts error cases: level=9→400, invalid question_id→400 ✓ 5) GET /api/quiz-attempts?user_id=... returns 200, attempts with required fields ✓. Quiz generation working perfectly, question seeding successful (36 questions across 3 levels), quiz attempts with scoring/badges/streak logic functional, error handling correct."
 
+## frontend:
+##   - task: "Phase B: UI Quiz complet (choix niveau -> questions -> correction question par question -> fin -> envoi -> résultats)"
+##     implemented: true
+##     working: "NA"
+##     file: "frontend/app/quiz/index.tsx"
+##     stuck_count: 0
+##     priority: "high"
+##     needs_retesting: true
+##     status_history:
+##       - working: "NA"
+##         agent: "main"
+##         comment: "Ajout écrans /quiz (choix niveau), /quiz/run (QCM + V/F + bouton Voir la correction), /quiz/finish (envoi + score + badges + corrections)."
+## metadata:
+##   test_sequence: 2
+##   run_ui: true
+## test_plan:
+##   current_focus:
+##     - "Phase B: UI Quiz complet (choix niveau -> questions -> correction question par question -> fin -> envoi -> résultats)"
+##   stuck_tasks: []
+##   test_all: false
+##   test_priority: "high_first"
+## agent_communication:
+##   - agent: "main"
+##     message: "Merci de tester le flow quiz: choisir un niveau, répondre, révéler correction (POST /api/questions/reveal), naviguer suivant, terminer, envoyer (POST /api/quiz-attempts), voir score/badges."
+
 ## user_problem_statement: "Construire une app iPhone (Expo) pour apprendre le plan de jeu basket + quiz 3 niveaux (10 questions) + parcours adaptatif + badges/historique/stats."
 ## backend:
 ##   - task: "Phase A: API playbook (plays list + play detail) + seed depuis PDF"
