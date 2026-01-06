@@ -26,9 +26,12 @@ export type AnswerIn = {
   value: AnswerValue;
 };
 
+export type QuizCategory = "defense" | "offense" | "inbound";
+
 export type SubmitAttemptBody = {
   user_id: string;
   level: number;
+  category?: QuizCategory;
   question_ids: string[];
   answers: AnswerIn[];
   duration_sec: number;
