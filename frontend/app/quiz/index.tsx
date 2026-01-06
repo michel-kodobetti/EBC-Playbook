@@ -52,16 +52,50 @@ function LevelCard({
   );
 }
 
+function ModeButton({
+  title,
+  subtitle,
+  onPress,
+  loading,
+  variant,
+  disabled,
+}: {
+  title: string;
+  subtitle: string;
+  onPress: () => void;
+  loading: boolean;
+  variant: "normal" | "boss";
+  disabled: boolean;
+}) {
+  return (
+    <Pressable
+      style={[variant === "boss" ? styles.modeBtnBoss : styles.modeBtn, disabled ? styles.modeBtnDisabled : null]}
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+    >
+      <View style={styles.modeBtnTop}>
+        <Text style={styles.modeBtnTitle}>{title}</Text>
+        {loading ? <ActivityIndicator color={colors.primary} /> : null}
+      </View>
+      <Text style={styles.modeBtnSub}>{subtitle}</Text>
+    </Pressable>
+  );
+}
+
 export default function QuizIndex() {
   const router = useRouter();
   const start = useQuizStore((s) => s.start);
 
+  const [selectedLevel, setSelectedLevel] = useState<1 | 2 | 3 | null>(null);
   const [loadingLevel, setLoadingLevel] = useState<1 | 2 | 3 | null>(null);
+  const [loadingModeKey, setLoadingModeKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const startQuiz = async (level: 1 | 2 | 3, category?: QuizCategory) => {
     setError(null);
     setLoadingLevel(level);
+    setLoadingModeKey(`${level}-${category || "mix"}`);
     try {
       const res = await generateQuiz(level, category, category ? "theme" : undefined);
       start(level, res.quiz.questions, category || null);
@@ -70,6 +104,7 @@ export default function QuizIndex() {
       setError(e?.message || String(e));
     } finally {
       setLoadingLevel(null);
+      setLoadingModeKey(null);
     }
   };
 
