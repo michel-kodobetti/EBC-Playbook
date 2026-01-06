@@ -278,16 +278,15 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 16,
   },
-  card: {
-    backgroundColor: colors.card,
-    borderColor: colors.border,
   scroll: {
     flex: 1,
   },
   scrollContent: {
     paddingBottom: 8,
   },
-
+  card: {
+    backgroundColor: colors.card,
+    borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 18,
     padding: 16,
