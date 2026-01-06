@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Backend API Testing for Basketball Playbook App - Phase B Quiz
-Tests quiz generation, quiz attempts, and quiz history endpoints
+Backend API Testing for Basketball Playbook App - Badge and Theme Quiz Testing
+Tests quiz generation by theme, quiz attempts with badges, and progress tracking
 """
 
 import json
@@ -9,6 +9,7 @@ import os
 import requests
 import sys
 import uuid
+from datetime import datetime
 from typing import Dict, List, Any
 
 # Get the backend URL from frontend .env file
