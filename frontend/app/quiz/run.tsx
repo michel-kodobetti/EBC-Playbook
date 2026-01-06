@@ -60,7 +60,10 @@ export default function QuizRun() {
     reset,
   } = useQuizStore();
 
-  const [submitting, setSubmitting] = useState(false);
+  const [revealLoading, setRevealLoading] = useState(false);
+  const [revealError, setRevealError] = useState<string | null>(null);
+  const [revealAnswer, setRevealAnswer] = useState<AnswerValue | null>(null);
+  const [revealExplanation, setRevealExplanation] = useState<string | null>(null);
 
   const q = questions[index];
   const qid = q?._id;
