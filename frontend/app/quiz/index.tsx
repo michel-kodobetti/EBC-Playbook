@@ -21,26 +21,30 @@ function LevelCard({
   level,
   title,
   subtitle,
+  selected,
   onPress,
-  loading,
 }: {
   level: 1 | 2 | 3;
   title: string;
   subtitle: string;
+  selected: boolean;
   onPress: () => void;
-  loading: boolean;
 }) {
   return (
-    <Pressable style={styles.levelCard} onPress={onPress} accessibilityRole="button">
+    <Pressable
+      style={[styles.levelCard, selected ? styles.levelCardSelected : null]}
+      onPress={onPress}
+      accessibilityRole="button"
+    >
       <View style={styles.levelTop}>
         <View style={styles.levelChip}>
           <Text style={styles.levelChipText}>Niveau {level}</Text>
         </View>
-        {loading ? (
-          <ActivityIndicator color={colors.primary} />
-        ) : (
-          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-        )}
+        <Ionicons
+          name={selected ? "chevron-up" : "chevron-down"}
+          size={18}
+          color={colors.muted}
+        />
       </View>
       <Text style={styles.levelTitle}>{title}</Text>
       <Text style={styles.levelSub}>{subtitle}</Text>
