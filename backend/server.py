@@ -449,6 +449,20 @@ async def submit_quiz_attempt(payload: QuizAttemptCreate):
                 "boss_passed_by_category": boss_passed_by_category,
                 "updated_at": datetime.utcnow(),
             }
+        },
+        upsert=True,
+    )
+
+    return {
+        "result": {
+            "score": score,
+            "total": total,
+            "duration_sec": payload.duration_sec,
+            "streak": streak_after,
+            "new_badges": new_badges,
+            "corrections": corrections,
+        }
+    }
 
 
 @api_router.get("/learning-path", response_model=LearningPathResponse)
