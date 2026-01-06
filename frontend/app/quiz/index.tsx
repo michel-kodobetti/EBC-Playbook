@@ -324,6 +324,14 @@ const styles = StyleSheet.create({
   },
 
   levelCard: {
+    backgroundColor: colors.card,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 16,
+    gap: 8,
+    minHeight: 110,
+  },
   levelCardSelected: {
     borderColor: colors.primary,
   },
@@ -334,15 +342,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-  },
-
-    backgroundColor: colors.card,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 18,
-    padding: 16,
-    gap: 8,
-    minHeight: 110,
   },
   levelTop: {
     flexDirection: "row",
