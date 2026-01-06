@@ -72,7 +72,7 @@ export default function QuizIndex() {
     <Screen>
       <SectionHeader
         title="Quiz"
-        subtitle="10 questions. Mix QCM + Vrai/Faux. Et tu vois la correction question par question."
+        subtitle="Choisis un mode: aléatoire (mix) ou focus sur un thème (Attaque/Défense/Remises)."
       />
 
       <ScrollView
@@ -86,32 +86,115 @@ export default function QuizIndex() {
           </View>
         ) : null}
 
+        <Text style={styles.sectionTitle}>Mix (comme avant)</Text>
         <LevelCard
           level={1}
           title="Rookie"
-          subtitle="Objectif: connaître les bases (noms, objectifs, mots-clés)."
+          subtitle="10 questions mélangées. Objectif: connaître les bases."
           onPress={() => startQuiz(1)}
           loading={loadingLevel === 1}
         />
         <LevelCard
           level={2}
           title="Confirmé"
-          subtitle="Objectif: retenir les rôles et les consignes importantes."
+          subtitle="10 questions mélangées. Objectif: retenir les rôles."
           onPress={() => startQuiz(2)}
           loading={loadingLevel === 2}
         />
         <LevelCard
           level={3}
           title="Boss"
-          subtitle="Objectif: répondre comme un coach (détails + situations)."
+          subtitle="10 questions mélangées. Objectif: répondre comme un coach."
           onPress={() => startQuiz(3)}
           loading={loadingLevel === 3}
         />
 
+        <Text style={styles.sectionTitle}>Quiz par thème</Text>
+        <View style={styles.themeRow}>
+          <Pressable
+            style={styles.themeBtn}
+            onPress={() => startQuiz(1, "defense")}
+            disabled={loadingLevel !== null}
+          >
+            <Text style={styles.themeBtnTitle}>Défense</Text>
+            <Text style={styles.themeBtnSub}>Niveau 1</Text>
+          </Pressable>
+          <Pressable
+            style={styles.themeBtn}
+            onPress={() => startQuiz(1, "offense")}
+            disabled={loadingLevel !== null}
+          >
+            <Text style={styles.themeBtnTitle}>Attaque</Text>
+            <Text style={styles.themeBtnSub}>Niveau 1</Text>
+          </Pressable>
+          <Pressable
+            style={styles.themeBtn}
+            onPress={() => startQuiz(1, "inbound")}
+            disabled={loadingLevel !== null}
+          >
+            <Text style={styles.themeBtnTitle}>Remises</Text>
+            <Text style={styles.themeBtnSub}>Niveau 1</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.themeRow}>
+          <Pressable
+            style={styles.themeBtn}
+            onPress={() => startQuiz(2, "defense")}
+            disabled={loadingLevel !== null}
+          >
+            <Text style={styles.themeBtnTitle}>Défense</Text>
+            <Text style={styles.themeBtnSub}>Niveau 2</Text>
+          </Pressable>
+          <Pressable
+            style={styles.themeBtn}
+            onPress={() => startQuiz(2, "offense")}
+            disabled={loadingLevel !== null}
+          >
+            <Text style={styles.themeBtnTitle}>Attaque</Text>
+            <Text style={styles.themeBtnSub}>Niveau 2</Text>
+          </Pressable>
+          <Pressable
+            style={styles.themeBtn}
+            onPress={() => startQuiz(2, "inbound")}
+            disabled={loadingLevel !== null}
+          >
+            <Text style={styles.themeBtnTitle}>Remises</Text>
+            <Text style={styles.themeBtnSub}>Niveau 2</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.themeRow}>
+          <Pressable
+            style={styles.themeBtnBoss}
+            onPress={() => startQuiz(3, "defense")}
+            disabled={loadingLevel !== null}
+          >
+            <Text style={styles.themeBtnTitle}>Défense</Text>
+            <Text style={styles.themeBtnSub}>Boss</Text>
+          </Pressable>
+          <Pressable
+            style={styles.themeBtnBoss}
+            onPress={() => startQuiz(3, "offense")}
+            disabled={loadingLevel !== null}
+          >
+            <Text style={styles.themeBtnTitle}>Attaque</Text>
+            <Text style={styles.themeBtnSub}>Boss</Text>
+          </Pressable>
+          <Pressable
+            style={styles.themeBtnBoss}
+            onPress={() => startQuiz(3, "inbound")}
+            disabled={loadingLevel !== null}
+          >
+            <Text style={styles.themeBtnTitle}>Remises</Text>
+            <Text style={styles.themeBtnSub}>Boss</Text>
+          </Pressable>
+        </View>
+
         <View style={styles.tipBox}>
           <Ionicons name="bulb" size={18} color={colors.primary2} />
           <Text style={styles.tipText}>
-            Astuce: lis la correction à chaque question, c’est ça qui te fait progresser vite.
+            Astuce: si tu veux gagner les badges de thème, fais des quiz “Boss” par thème.
           </Text>
         </View>
       </ScrollView>
