@@ -848,12 +848,165 @@ def test_progress_counters_update(results: TestResults):
     except Exception as e:
         results.failure(test_name, f"Request failed: {str(e)}")
 
+# ===== PHASE C LEARNING PATH TESTS =====
+
+def test_learning_path_new_user(results: TestResults):
+    """Test Phase C.1: GET /api/learning-path?user_id=new_user_xyz (sans tentatives) -> 200 avec current_level=1 et next_steps contient learn + quiz."""
+    print("\n=== Testing Learning Path - New User ===")
+    
+    test_name = "Learning path new user"
+    
+    try:
+        response = requests.get(f"{API_BASE}/learning-path?user_id=new_user_xyz", timeout=10)
+        
+        if response.status_code != 200:
+            results.failure(test_name, f"Status code {response.status_code}, response: {response.text}")
+            return
+            
+        data = response.json()
+        
+        # Check current_level = 1
+        if data.get("current_level") != 1:
+            results.failure(test_name, f"Expected current_level=1, got {data.get('current_level')}")
+            return
+        
+        # Check next_steps contains learn + quiz
+        next_steps = data.get("next_steps", [])
+        if len(next_steps) < 2:
+            results.failure(test_name, f"Expected at least 2 next_steps, got {len(next_steps)}")
+            return
+            
+        step_types = [step.get("type") for step in next_steps]
+        if "learn" not in step_types:
+            results.failure(test_name, f"Expected 'learn' step in next_steps, got types: {step_types}")
+            return
+        if "quiz" not in step_types:
+            results.failure(test_name, f"Expected 'quiz' step in next_steps, got types: {step_types}")
+            return
+            
+        results.success(f"{test_name} - 200 status, current_level=1, next_steps contains learn + quiz")
+        
+    except Exception as e:
+        results.failure(test_name, f"Request failed: {str(e)}")
+
+def test_learning_path_user_with_attempts(results: TestResults):
+    """Test Phase C.2: GET /api/learning-path?user_id=demo (avec tentatives) -> 200 et next_steps contient learn + quiz theme."""
+    print("\n=== Testing Learning Path - User with Attempts ===")
+    
+    test_name = "Learning path user with attempts"
+    
+    try:
+        response = requests.get(f"{API_BASE}/learning-path?user_id=demo", timeout=10)
+        
+        if response.status_code != 200:
+            results.failure(test_name, f"Status code {response.status_code}, response: {response.text}")
+            return
+            
+        data = response.json()
+        
+        # Check next_steps contains learn + quiz
+        next_steps = data.get("next_steps", [])
+        if len(next_steps) < 2:
+            results.failure(test_name, f"Expected at least 2 next_steps, got {len(next_steps)}")
+            return
+            
+        step_types = [step.get("type") for step in next_steps]
+        if "learn" not in step_types:
+            results.failure(test_name, f"Expected 'learn' step in next_steps, got types: {step_types}")
+            return
+        if "quiz" not in step_types:
+            results.failure(test_name, f"Expected 'quiz' step in next_steps, got types: {step_types}")
+            return
+            
+        results.success(f"{test_name} - 200 status, next_steps contains learn + quiz")
+        
+    except Exception as e:
+        results.failure(test_name, f"Request failed: {str(e)}")
+
+def test_quiz_step_fields(results: TestResults):
+    """Test Phase C.3: Vérifie que le champ quiz contient level, category (si mode=theme) et mode."""
+    print("\n=== Testing Quiz Step Fields ===")
+    
+    test_name = "Quiz step required fields"
+    
+    try:
+        # Test with new user first
+        response = requests.get(f"{API_BASE}/learning-path?user_id=new_user_xyz", timeout=10)
+        if response.status_code == 200:
+            data = response.json()
+            next_steps = data.get("next_steps", [])
+            quiz_steps = [step for step in next_steps if step.get("type") == "quiz"]
+            
+            if quiz_steps:
+                quiz_step = quiz_steps[0]
+                
+                # Check required fields
+                if "level" not in quiz_step:
+                    results.failure(test_name, "Quiz step missing 'level' field")
+                    return
+                if "mode" not in quiz_step:
+                    results.failure(test_name, "Quiz step missing 'mode' field")
+                    return
+        
+        # Test with user with attempts (should have theme mode)
+        response = requests.get(f"{API_BASE}/learning-path?user_id=demo", timeout=10)
+        if response.status_code == 200:
+            data = response.json()
+            next_steps = data.get("next_steps", [])
+            quiz_steps = [step for step in next_steps if step.get("type") == "quiz"]
+            
+            if quiz_steps:
+                quiz_step = quiz_steps[0]
+                
+                # Check required fields
+                if "level" not in quiz_step:
+                    results.failure(test_name, "Quiz step missing 'level' field")
+                    return
+                if "mode" not in quiz_step:
+                    results.failure(test_name, "Quiz step missing 'mode' field")
+                    return
+                    
+                # If mode is theme, category should be present
+                if quiz_step.get("mode") == "theme" and "category" not in quiz_step:
+                    results.failure(test_name, "Quiz step with mode=theme missing 'category' field")
+                    return
+        
+        results.success(f"{test_name} - Quiz steps have level, mode, and category (when mode=theme)")
+        
+    except Exception as e:
+        results.failure(test_name, f"Request failed: {str(e)}")
+
+def test_learning_path_missing_user_id(results: TestResults):
+    """Test Phase C.4: Vérifie erreurs: user_id manquant -> 400."""
+    print("\n=== Testing Learning Path - Missing User ID ===")
+    
+    test_name = "Learning path missing user_id error"
+    
+    try:
+        response = requests.get(f"{API_BASE}/learning-path", timeout=10)
+        
+        if response.status_code != 400:
+            results.failure(test_name, f"Expected 400, got {response.status_code}")
+            return
+            
+        results.success(f"{test_name} - Missing user_id correctly returns 400")
+        
+    except Exception as e:
+        results.failure(test_name, f"Request failed: {str(e)}")
+
 def main():
-    """Run all backend tests including new badge and theme functionality."""
-    print("🏀 Starting Backend API Tests - Badge and Theme Quiz Testing")
+    """Run all backend tests including Phase C learning path functionality."""
+    print("🏀 Starting Backend API Tests - Phase C Learning Path Testing")
     print("=" * 60)
     
     results = TestResults()
+    
+    # PHASE C TESTS - Learning Path (as requested in review)
+    print("\n🟡 PHASE C TESTS - Learning Path Adaptive")
+    test_learning_path_new_user(results)
+    test_learning_path_user_with_attempts(results)
+    test_quiz_step_fields(results)
+    test_learning_path_missing_user_id(results)
     
     # Original Phase B Tests
     print("\n🔵 PHASE B TESTS - Quiz Functionality")
@@ -870,8 +1023,8 @@ def main():
     test_streak_integer_types(results)
     test_smoke_test_attempts_consistency(results)
     
-    # NEW Badge and Theme Tests
-    print("\n🏆 NEW BADGE AND THEME TESTS")
+    # Badge and Theme Tests
+    print("\n🏆 BADGE AND THEME TESTS")
     test_quiz_generation_by_theme(results)
     category_user_id = test_quiz_attempts_with_category(results)
     test_victory_badges(results)
@@ -882,7 +1035,7 @@ def main():
     success = results.summary()
     
     if success:
-        print("🎉 All backend tests passed including new badge and theme functionality!")
+        print("🎉 All backend tests passed including Phase C learning path functionality!")
         return 0
     else:
         print("💥 Some backend tests failed!")
