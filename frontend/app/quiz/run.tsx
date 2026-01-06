@@ -282,6 +282,13 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.card,
     borderColor: colors.border,
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 8,
+  },
+
     borderWidth: 1,
     borderRadius: 18,
     padding: 16,
