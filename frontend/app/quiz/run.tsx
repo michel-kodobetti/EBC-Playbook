@@ -1,0 +1,431 @@
+import React, { useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { Stack, useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+
+import { Screen } from "../../src/components/Screen";
+import { colors } from "../../src/theme/colors";
+import { useQuizStore } from "../../src/features/quiz/store";
+import type { AnswerValue, QuestionPublic } from "../../src/features/quiz/types";
+
+function ChoiceButton({
+  label,
+  onPress,
+  state,
+}: {
+  label: string;
+  onPress: () => void;
+  state: "idle" | "selected" | "correct" | "wrong";
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={[
+        styles.choice,
+        state === "selected" ? styles.choiceSelected : null,
+        state === "correct" ? styles.choiceCorrect : null,
+        state === "wrong" ? styles.choiceWrong : null,
+      ]}
+      accessibilityRole="button"
+    >
+      <Text style={styles.choiceText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function isAnswered(q: QuestionPublic, value: AnswerValue | undefined) {
+  if (q.type === "true_false") return typeof value === "boolean";
+  return typeof value === "string" && value.length > 0;
+}
+
+export default function QuizRun() {
+  const router = useRouter();
+  const {
+    level,
+    questions,
+    index,
+    answers,
+    revealed,
+    next,
+    prev,
+    reveal,
+    reset,
+  } = useQuizStore();
+
+  const [submitting, setSubmitting] = useState(false);
+
+  const q = questions[index];
+  const qid = q?._id;
+  const userValue = qid ? answers[qid] : undefined;
+  const isRevealed = qid ? !!revealed[qid] : false;
+
+  const progressLabel = useMemo(() => {
+    if (!questions.length) return "";
+    return `${index + 1} / ${questions.length}`;
+  }, [index, questions.length]);
+
+  if (!level || !questions.length || !q) {
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: "Quiz" }} />
+        <View style={styles.center}>
+          <Text style={styles.title}>Aucun quiz en cours</Text>
+          <Pressable
+            style={styles.primaryBtn}
+            onPress={() => {
+              reset();
+              router.replace("/quiz/index");
+            }}
+          >
+            <Text style={styles.primaryText}>Retour</Text>
+          </Pressable>
+        </View>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen>
+      <Stack.Screen
+        options={{
+          title: `Niveau ${level}`,
+          headerRight: () => (
+            <Text style={styles.headerRight}>{progressLabel}</Text>
+          ),
+        }}
+      />
+
+      <View style={styles.wrap}>
+        <View style={styles.card}>
+          <View style={styles.metaRow}>
+            <View style={styles.metaChip}>
+              <Text style={styles.metaChipText}>
+                {q.type === "mcq" ? "QCM" : "Vrai / Faux"}
+              </Text>
+            </View>
+            <Text style={styles.metaText}>{q.play_name}</Text>
+          </View>
+
+          <Text style={styles.prompt}>{q.prompt}</Text>
+
+          {q.type === "true_false" ? (
+            <View style={styles.choices}>
+              <ChoiceButton
+                label="Vrai"
+                onPress={() => useQuizStore.getState().answer(q._id, true)}
+                state={
+                  userValue === true
+                    ? "selected"
+                    : "idle"
+                }
+              />
+              <ChoiceButton
+                label="Faux"
+                onPress={() => useQuizStore.getState().answer(q._id, false)}
+                state={
+                  userValue === false
+                    ? "selected"
+                    : "idle"
+                }
+              />
+            </View>
+          ) : (
+            <View style={styles.choices}>
+              {(q.choices || []).map((c, idx) => {
+                const letter = String.fromCharCode(65 + idx) as AnswerValue;
+                const selected = userValue === letter;
+                return (
+                  <ChoiceButton
+                    key={c}
+                    label={`${String.fromCharCode(65 + idx)}. ${c}`}
+                    onPress={() => useQuizStore.getState().answer(q._id, letter)}
+                    state={selected ? "selected" : "idle"}
+                  />
+                );
+              })}
+            </View>
+          )}
+
+          {!isRevealed ? (
+            <Pressable
+              style={[styles.revealBtn, !isAnswered(q, userValue) ? styles.revealBtnDisabled : null]}
+              disabled={!isAnswered(q, userValue)}
+              onPress={() => reveal(q._id)}
+            >
+              <Ionicons name="eye" size={18} color={colors.bg} />
+              <Text style={styles.revealText}>Voir la correction</Text>
+            </Pressable>
+          ) : (
+            <View style={styles.revealedBox}>
+              <Text style={styles.revealedTitle}>Correction</Text>
+              <Text style={styles.revealedText}>
+                Ta réponse: {typeof userValue === "boolean" ? (userValue ? "Vrai" : "Faux") : String(userValue || "-")}
+              </Text>
+              <Text style={styles.revealedHint}>
+                Note: le score final sera calculé à la fin du quiz.
+              </Text>
+              {q.explanation ? <Text style={styles.explanation}>{q.explanation}</Text> : null}
+            </View>
+          )}
+        </View>
+
+        <View style={styles.navRow}>
+          <Pressable
+            style={[styles.navBtn, index === 0 ? styles.navBtnDisabled : null]}
+            disabled={index === 0}
+            onPress={prev}
+          >
+            <Ionicons name="chevron-back" size={18} color={colors.text} />
+            <Text style={styles.navText}>Précédent</Text>
+          </Pressable>
+
+          {index < questions.length - 1 ? (
+            <Pressable
+              style={styles.navBtn}
+              onPress={() => {
+                if (!revealed[q._id]) {
+                  Alert.alert(
+                    "Attends",
+                    "Regarde la correction avant de passer à la question suivante.",
+                    [{ text: "OK" }]
+                  );
+                  return;
+                }
+                next();
+              }}
+            >
+              <Text style={styles.navText}>Suivant</Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.text} />
+            </Pressable>
+          ) : (
+            <Pressable
+              style={styles.finishBtn}
+              onPress={() => router.push("/quiz/finish")}
+            >
+              <Text style={styles.finishText}>Terminer</Text>
+              <Ionicons name="checkmark" size={18} color={colors.bg} />
+            </Pressable>
+          )}
+        </View>
+
+        {submitting ? (
+          <View style={styles.submittingRow}>
+            <ActivityIndicator color={colors.primary} />
+            <Text style={styles.submittingText}>Envoi…</Text>
+          </View>
+        ) : null}
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  headerRight: {
+    color: colors.muted,
+    fontWeight: "900",
+    marginRight: 8,
+  },
+  wrap: {
+    flex: 1,
+    padding: 16,
+    gap: 16,
+  },
+  card: {
+    flex: 1,
+    backgroundColor: colors.card,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 16,
+    gap: 12,
+  },
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  metaChip: {
+    backgroundColor: colors.card2,
+    borderColor: colors.border,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  metaChipText: {
+    color: colors.muted,
+    fontWeight: "900",
+    fontSize: 12,
+  },
+  metaText: {
+    color: colors.primary2,
+    fontWeight: "800",
+    fontSize: 13,
+    flex: 1,
+    textAlign: "right",
+  },
+  prompt: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: "900",
+    lineHeight: 24,
+  },
+  choices: {
+    gap: 10,
+  },
+  choice: {
+    backgroundColor: colors.card2,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    minHeight: 48,
+    justifyContent: "center",
+  },
+  choiceSelected: {
+    borderColor: colors.primary,
+  },
+  choiceCorrect: {
+    borderColor: colors.primary2,
+  },
+  choiceWrong: {
+    borderColor: colors.danger,
+  },
+  choiceText: {
+    color: colors.text,
+    fontWeight: "800",
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  revealBtn: {
+    marginTop: 6,
+    backgroundColor: colors.primary,
+    minHeight: 48,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+  },
+  revealBtnDisabled: {
+    opacity: 0.5,
+  },
+  revealText: {
+    color: colors.bg,
+    fontWeight: "900",
+    fontSize: 15,
+  },
+  revealedBox: {
+    marginTop: 6,
+    backgroundColor: "rgba(79,125,255,0.10)",
+    borderColor: "rgba(79,125,255,0.35)",
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 14,
+    gap: 8,
+  },
+  revealedTitle: {
+    color: colors.text,
+    fontWeight: "900",
+    fontSize: 14,
+  },
+  revealedText: {
+    color: colors.muted,
+    fontSize: 13,
+  },
+  revealedHint: {
+    color: colors.muted,
+    fontSize: 12,
+  },
+  explanation: {
+    color: colors.text,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "700",
+  },
+  navRow: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  navBtn: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+    alignItems: "center",
+    justifyContent: "center",
+    flexDirection: "row",
+    gap: 8,
+  },
+  navBtnDisabled: {
+    opacity: 0.5,
+  },
+  navText: {
+    color: colors.text,
+    fontWeight: "900",
+    fontSize: 14,
+  },
+  finishBtn: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 14,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    flexDirection: "row",
+    gap: 10,
+  },
+  finishText: {
+    color: colors.bg,
+    fontWeight: "900",
+    fontSize: 14,
+  },
+  submittingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    justifyContent: "center",
+  },
+  submittingText: {
+    color: colors.muted,
+    fontWeight: "800",
+  },
+  center: {
+    flex: 1,
+    padding: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+  },
+  title: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: "900",
+    textAlign: "center",
+  },
+  primaryBtn: {
+    marginTop: 8,
+    backgroundColor: colors.primary,
+    borderRadius: 12,
+    minHeight: 44,
+    paddingHorizontal: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  primaryText: {
+    color: colors.bg,
+    fontWeight: "900",
+  },
+});
