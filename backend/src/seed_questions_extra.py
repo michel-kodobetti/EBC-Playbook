@@ -3,6 +3,124 @@
 
 EXTRA_QUESTIONS = [
     # -----------------
+    # LEVEL 1 (facile) - DEFENSE (compléter pour atteindre 10)
+    # -----------------
+    {
+        "level": 1,
+        "type": "mcq",
+        "play_name": "Repli défensif",
+        "prompt": "En repli défensif, le mot-clé que 1 et 2 crient, c’est…",
+        "choices": ["RAQUETTE", "TRAP", "SWITCH", "CORNER"],
+        "answer": "A",
+        "explanation": "1 et 2 crient 'RAQUETTE' pour organiser le retour et protéger le panier.",
+    },
+    {
+        "level": 1,
+        "type": "true_false",
+        "play_name": "Repli défensif",
+        "prompt": "En repli, on reprend son joueur seulement une fois dans la raquette.",
+        "answer": True,
+        "explanation": "Oui: d’abord protéger la raquette, ensuite seulement on reprend son joueur.",
+    },
+    {
+        "level": 1,
+        "type": "mcq",
+        "play_name": "Rouge",
+        "prompt": "Rouge correspond à quelle défense ?",
+        "choices": ["Zone 1-3-1 agressive", "Zone Press 1-2-2", "Individuelle", "Zone 2-3"],
+        "answer": "A",
+        "explanation": "Rouge = 1-3-1 agressive.",
+    },
+    {
+        "level": 1,
+        "type": "true_false",
+        "play_name": "Bleu",
+        "prompt": "En Bleu, l’objectif est d’envoyer la balle dans le corner.",
+        "answer": True,
+        "explanation": "Oui: corner = trap.",
+    },
+    {
+        "level": 1,
+        "type": "mcq",
+        "play_name": "Vert",
+        "prompt": "En Vert (individuelle), la priorité numéro 1 est de protéger…",
+        "choices": ["la raquette", "le rond central", "le banc", "la médiane"],
+        "answer": "A",
+        "explanation": "Le playbook insiste: priorité raquette.",
+    },
+
+    # -----------------
+    # LEVEL 1 (facile) - OFFENSE (compléter pour atteindre 10)
+    # -----------------
+    {
+        "level": 1,
+        "type": "mcq",
+        "play_name": "Attaque placée complète",
+        "prompt": "En attaque placée complète, l’idée générale c’est…",
+        "choices": ["passe + coupe + lecture", "attendre sans bouger", "jouer uniquement en iso", "faire une zone press"],
+        "answer": "A",
+        "explanation": "Mouvement continu: passe + coupe + lecture.",
+    },
+    {
+        "level": 1,
+        "type": "mcq",
+        "play_name": "Petits en haut",
+        "prompt": "Petits en haut sert surtout à libérer quels joueurs ?",
+        "choices": ["4 et 5", "1 et 2", "2 et 3", "1 et 5"],
+        "answer": "A",
+        "explanation": "Objectif: libérer 4 et 5.",
+    },
+    {
+        "level": 1,
+        "type": "true_false",
+        "play_name": "Poste haut",
+        "prompt": "Dans Poste haut, si tu passes au poste haut, tu coupes en sprint.",
+        "answer": True,
+        "explanation": "Oui.",
+    },
+    {
+        "level": 1,
+        "type": "mcq",
+        "play_name": "Contre-attaque",
+        "prompt": "En contre-attaque, on cherche d’abord…",
+        "choices": ["un tir rapide", "un trap", "un poste bas", "un temps-mort"],
+        "answer": "A",
+        "explanation": "Objectif: marquer vite en transition.",
+    },
+
+    # -----------------
+    # LEVEL 3 (Boss) - INBOUND (compléter pour atteindre 10)
+    # -----------------
+    {
+        "level": 3,
+        "type": "mcq",
+    {
+        "level": 3,
+        "type": "mcq",
+        "play_name": "Attaque placée complète",
+        "prompt": "En attaque placée complète, une passe qui avance te fait faire quoi ?",
+        "choices": ["couper", "reculer", "attendre", "trapper"],
+        "answer": "A",
+        "explanation": "Passe qui avance (ou même niveau) = je coupe.",
+    },
+
+        "play_name": "Remise côté",
+        "prompt": "Remise côté: quel joueur est à l’opposé au départ ?",
+        "choices": ["1", "2", "4", "5"],
+        "answer": "A",
+        "explanation": "Le playbook dit: 1 à l’opposé au départ.",
+    },
+    {
+        "level": 3,
+        "type": "mcq",
+        "play_name": "Spéciale côté",
+        "prompt": "Spéciale côté: le Plan B sert à jouer…",
+        "choices": ["poste bas", "trap au corner", "contre-attaque", "zone press"],
+        "answer": "A",
+        "explanation": "Plan B = poste bas.",
+    },
+
+    # -----------------
     # LEVEL 3 (Boss) - OFFENSE (il en manquait)
     # -----------------
     {

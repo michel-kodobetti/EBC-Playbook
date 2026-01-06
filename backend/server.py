@@ -377,9 +377,9 @@ async def submit_quiz_attempt(payload: QuizAttemptCreate):
     if passed and payload.level == 3 and attempt_category in ("defense", "offense", "inbound"):
         boss_passed_by_category[attempt_category] = int(boss_passed_by_category.get(attempt_category, 0)) + 1
 
-    # Total-success badges
-    if passed_total >= 5:
-        award("Victoires x5")
+    # Total-success badges (3 paliers)
+    if passed_total >= 3:
+        award("Victoires x3")
     if passed_total >= 10:
         award("Victoires x10")
     if passed_total >= 20:
