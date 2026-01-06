@@ -202,15 +202,18 @@
 ## backend:
 ##   - task: "Phase D: stats + badges + historique (GET /api/progress/overview)"
 ##     implemented: true
-##     working: "NA"
+##     working: true
 ##     file: "backend/server.py"
 ##     stuck_count: 0
 ##     priority: "high"
-##     needs_retesting: true
+##     needs_retesting: false
 ##     status_history:
 ##       - working: "NA"
 ##         agent: "main"
 ##         comment: "Ajout endpoint /api/progress/overview?user_id=... (stats agrégées + badges + séries)."
+##       - working: true
+##         agent: "testing"
+##         comment: "✅ ALL PHASE D BACKEND TESTS PASSED (4/4): 1) GET /api/progress/overview?user_id=demo returns 200 with non-null fields (attempts, avg_score, best_score, avg_time_sec, by_level) ✓ 2) GET /api/progress/overview?user_id=new_user returns 200 with default values (attempts=0, avg_score=0.0, best_score=0, avg_time_sec=0.0) ✓ 3) streak.current and streak.best are verified as integers ✓ 4) Smoke test: attempts count consistency between /api/progress/overview and /api/quiz-attempts verified ✓. Progress overview endpoint working perfectly with proper data aggregation, default value handling, and type consistency."
 ## frontend:
 ##   - task: "Phase D: écran Progression branché (stats + badges + historique)"
 ##     implemented: true
