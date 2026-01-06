@@ -60,9 +60,7 @@ export default function QuizIndex() {
     setLoadingLevel(level);
     try {
       const res = await generateQuiz(level, category, category ? "theme" : undefined);
-      start(level, res.quiz.questions);
-      // store the category in memory (used for theme badges)
-      useQuizStore.setState({ category: category || null } as any);
+      start(level, res.quiz.questions, category || null);
       router.push("/quiz/run");
     } catch (e: any) {
       setError(e?.message || String(e));
