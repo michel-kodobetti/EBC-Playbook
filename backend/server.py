@@ -236,6 +236,12 @@ async def generate_quiz(
     if category:
         query["play_category"] = category
 
+    # mode:
+    # - None / "mixed": questions mélangées (comportement actuel)
+    # - "theme": quiz 100% sur le thème (defense/offense/inbound) => nécessite category
+    if mode == "theme" and not category:
+        raise HTTPException(status_code=400, detail="mode=theme nécessite category")
+
     pipeline = [{"$match": query}, {"$sample": {"size": int(limit)}}]
     docs = await db.questions.aggregate(pipeline).to_list(length=limit)
 
