@@ -150,6 +150,7 @@ class AnswerIn(BaseModel):
 class QuizAttemptCreate(BaseModel):
     user_id: str
     level: int
+    category: Optional[str] = None  # defense | offense | inbound (optionnel)
     question_ids: List[str]
     answers: List[AnswerIn]
     duration_sec: int
@@ -337,24 +338,53 @@ async def submit_quiz_attempt(payload: QuizAttemptCreate):
     prev_streak = int(last[0].get("streak_after", 0)) if last else 0
     streak_after = (prev_streak + 1) if passed else 0
 
-    # Badges (simple MVP): streak milestones
+    # Badges (Phase D+):
+    # - 3 badges sur le nombre TOTAL de quiz réussis
+    # - 1 badge par thème quand tu réussis 2 quiz "Boss" (niveau 3) sur ce thème
     new_badges: list[str] = []
     progress = await db.user_progress.find_one({"user_id": payload.user_id})
     existing_badges = set((progress or {}).get("badges", []))
+
+    passed_total = int((progress or {}).get("passed_quiz_total", 0))
+    boss_passed_by_category = dict((progress or {}).get("boss_passed_by_category", {}))
 
     def award(badge: str):
         if badge not in existing_badges:
             new_badges.append(badge)
             existing_badges.add(badge)
 
-    if streak_after >= 3:
-        award("Série x3")
-    if streak_after >= 5:
-        award("Série x5")
+    # Update totals
+    if passed:
+        passed_total += 1
+
+    # Theme detection for this attempt
+    categories_in_quiz = {q.get("play_category") for q in questions if q.get("play_category")}
+    inferred_category = list(categories_in_quiz)[0] if len(categories_in_quiz) == 1 else None
+    attempt_category = payload.category or inferred_category
+
+    if passed and payload.level == 3 and attempt_category in ("defense", "offense", "inbound"):
+        boss_passed_by_category[attempt_category] = int(boss_passed_by_category.get(attempt_category, 0)) + 1
+
+    # Total-success badges
+    if passed_total >= 5:
+        award("Victoires x5")
+    if passed_total >= 10:
+        award("Victoires x10")
+    if passed_total >= 20:
+        award("Victoires x20")
+
+    # Theme badges (2 boss quiz réussis sur le thème)
+    if int(boss_passed_by_category.get("defense", 0)) >= 2:
+        award("Boss Défense")
+    if int(boss_passed_by_category.get("offense", 0)) >= 2:
+        award("Boss Attaque")
+    if int(boss_passed_by_category.get("inbound", 0)) >= 2:
+        award("Boss Remises")
 
     attempt_doc = {
         "user_id": payload.user_id,
         "level": int(payload.level),
+        "category": attempt_category,
         "created_at": datetime.utcnow(),
         "question_ids": payload.question_ids,
         "answers": [a.dict() for a in payload.answers],
@@ -374,6 +404,8 @@ async def submit_quiz_attempt(payload: QuizAttemptCreate):
                 "current_streak": streak_after,
                 "best_streak": best_streak,
                 "badges": list(existing_badges),
+                "passed_quiz_total": int(passed_total),
+                "boss_passed_by_category": boss_passed_by_category,
                 "updated_at": datetime.utcnow(),
             }
         },
