@@ -22,6 +22,7 @@ export type QuizState = {
 
 export const useQuizStore = create<QuizState>((set, get) => ({
   level: null,
+  category: null,
   startedAtMs: null,
   questions: [],
   index: 0,
@@ -29,9 +30,10 @@ export const useQuizStore = create<QuizState>((set, get) => ({
   revealed: {},
   result: null,
 
-  start: (level, questions) =>
+  start: (level, questions, category) =>
     set({
       level,
+      category: category ?? null,
       questions,
       index: 0,
       answers: {},
