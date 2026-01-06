@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -74,7 +75,10 @@ export default function QuizIndex() {
         subtitle="10 questions. Mix QCM + Vrai/Faux. Et tu vois la correction question par question."
       />
 
-      <View style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}
+      >
         {error ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorTitle}>Oups</Text>
@@ -110,7 +114,7 @@ export default function QuizIndex() {
             Astuce: lis la correction à chaque question, c’est ça qui te fait progresser vite.
           </Text>
         </View>
-      </View>
+      </ScrollView>
     </Screen>
   );
 }
@@ -118,6 +122,7 @@ export default function QuizIndex() {
 const styles = StyleSheet.create({
   container: {
     padding: 16,
+    paddingBottom: 28,
     gap: 12,
   },
   levelCard: {
