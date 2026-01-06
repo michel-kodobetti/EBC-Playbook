@@ -236,44 +236,43 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
     gap: 12,
   },
-  sectionTitle: {
-    color: colors.text,
-    fontWeight: "900",
-    fontSize: 14,
-    marginTop: 8,
-    marginBottom: 2,
-  },
-  themeRow: {
-    flexDirection: "row",
+  levelBlock: {
     gap: 10,
   },
-  themeBtn: {
-    flex: 1,
-    backgroundColor: colors.card,
+  modeRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+  modeBtn: {
+    flexBasis: "48%",
+    flexGrow: 1,
+    backgroundColor: colors.card2,
     borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 16,
     padding: 12,
-    minHeight: 76,
+    minHeight: 70,
     justifyContent: "center",
-    gap: 6,
+    gap: 4,
   },
-  themeBtnBoss: {
-    flex: 1,
+  modeBtnBoss: {
+    flexBasis: "48%",
+    flexGrow: 1,
     backgroundColor: "rgba(79,125,255,0.12)",
     borderColor: "rgba(79,125,255,0.35)",
     borderWidth: 1,
     borderRadius: 16,
     padding: 12,
-    minHeight: 76,
+    minHeight: 70,
     justifyContent: "center",
-    gap: 6,
+    gap: 4,
   },
-  themeBtnTitle: {
+  modeBtnTitle: {
     color: colors.text,
     fontWeight: "900",
   },
-  themeBtnSub: {
+  modeBtnSub: {
     color: colors.muted,
     fontWeight: "700",
     fontSize: 12,
