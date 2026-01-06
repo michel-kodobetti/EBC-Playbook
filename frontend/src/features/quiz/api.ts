@@ -5,9 +5,14 @@ import type {
   SubmitAttemptResponse,
 } from "./types";
 
-export async function generateQuiz(level: 1 | 2 | 3, category?: string) {
+export async function generateQuiz(
+  level: 1 | 2 | 3,
+  category?: string,
+  mode?: "theme"
+) {
   const qs = new URLSearchParams({ level: String(level) });
   if (category) qs.set("category", category);
+  if (mode) qs.set("mode", mode);
   return apiGet<GenerateQuizResponse>(`/api/quizzes/generate?${qs.toString()}`);
 }
 
