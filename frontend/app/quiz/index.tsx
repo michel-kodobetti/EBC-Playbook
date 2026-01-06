@@ -15,6 +15,7 @@ import { SectionHeader } from "../../src/components/SectionHeader";
 import { colors } from "../../src/theme/colors";
 import { generateQuiz } from "../../src/features/quiz/api";
 import { useQuizStore } from "../../src/features/quiz/store";
+import type { QuizCategory } from "../../src/features/quiz/types";
 
 function LevelCard({
   level,
