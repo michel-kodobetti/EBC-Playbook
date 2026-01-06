@@ -106,15 +106,18 @@
 ## backend:
 ##   - task: "Phase B: banque de questions + génération quiz + soumission tentative + badges/séries + historique"
 ##     implemented: true
-##     working: "NA"
+##     working: true
 ##     file: "backend/server.py"
 ##     stuck_count: 0
 ##     priority: "high"
-##     needs_retesting: true
+##     needs_retesting: false
 ##     status_history:
 ##       - working: "NA"
 ##         agent: "main"
 ##         comment: "Ajout /api/quizzes/generate, /api/quiz-attempts, /api/quiz-attempts (list). Seed automatique ~36 questions (3 niveaux)."
+##       - working: true
+##         agent: "testing"
+##         comment: "✅ ALL PHASE B BACKEND TESTS PASSED (8/8): 1) GET /api/quizzes/generate?level=1,2,3 returns 200, correct level, exactly 10 questions, required fields (_id, level, type, play_name, prompt), NO answer field ✓ 2) Category filter: GET /api/quizzes/generate?level=1&category=defense&limit=5 returns 5 questions all with play_category=defense ✓ 3) POST /api/quiz-attempts nominal case returns 200, score/total/corrections with correct_answer/streak/new_badges ✓ 4) POST /api/quiz-attempts error cases: level=9→400, invalid question_id→400 ✓ 5) GET /api/quiz-attempts?user_id=... returns 200, attempts with required fields ✓. Quiz generation working perfectly, question seeding successful (36 questions across 3 levels), quiz attempts with scoring/badges/streak logic functional, error handling correct."
 
 ## user_problem_statement: "Construire une app iPhone (Expo) pour apprendre le plan de jeu basket + quiz 3 niveaux (10 questions) + parcours adaptatif + badges/historique/stats."
 ## backend:
@@ -147,11 +150,11 @@
 ## metadata:
 ##   created_by: "main_agent"
 ##   version: "1.0"
-##   test_sequence: 1
+##   test_sequence: 2
 ##   run_ui: false
 ## test_plan:
 ##   current_focus:
-##     - "Phase A: API playbook (plays list + play detail) + seed depuis PDF"
+##     - "Phase B: banque de questions + génération quiz + soumission tentative + badges/séries + historique"
 ##   stuck_tasks: []
 ##   test_all: false
 ##   test_priority: "high_first"
@@ -160,3 +163,5 @@
 ##     message: "Merci de tester uniquement le backend Phase A: GET /api/plays, GET /api/plays/{id}, filtre category, formats JSON, erreurs 400/404."
 ##   - agent: "testing"
 ##     message: "✅ BACKEND PHASE A TESTING COMPLETE: All 11 tests passed successfully. API endpoints working perfectly: /api/plays returns 12 plays with correct structure, category filtering works for defense/offense/inbound, individual play detail endpoint functional, proper error handling (400/404), root endpoint operational. MongoDB seeding successful. Backend ready for production use."
+##   - agent: "testing"
+##     message: "✅ BACKEND PHASE B TESTING COMPLETE: All 8 tests passed successfully. Quiz generation endpoints working perfectly: /api/quizzes/generate supports all levels (1,2,3) with exactly 10 questions, proper field structure, no answer field exposure, category filtering functional. Quiz attempts endpoint fully operational: POST /api/quiz-attempts handles nominal cases with scoring/corrections/streak/badges, proper error handling (400 for invalid level/question_id). Quiz history endpoint GET /api/quiz-attempts returns user attempts correctly. All 36 questions seeded across 3 levels. Backend Phase B ready for production use."
