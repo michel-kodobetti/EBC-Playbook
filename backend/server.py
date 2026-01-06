@@ -600,21 +600,6 @@ async def learning_path(user_id: str):
 
     return {"user_id": user_id, "current_level": current_level, "next_steps": next_steps}
 
-        },
-        upsert=True,
-    )
-
-    return {
-        "result": {
-            "score": score,
-            "total": total,
-            "duration_sec": payload.duration_sec,
-            "streak": streak_after,
-            "new_badges": new_badges,
-            "corrections": corrections,
-        }
-    }
-
 
 @api_router.get("/quiz-attempts")
 async def list_quiz_attempts(user_id: str, limit: int = 50):
