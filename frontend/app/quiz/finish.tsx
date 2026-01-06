@@ -20,7 +20,7 @@ import type { AnswerIn } from "../../src/features/quiz/types";
 
 export default function QuizFinish() {
   const router = useRouter();
-  const { level, questions, answers, startedAtMs, result, finish, reset } = useQuizStore();
+  const { level, category, questions, answers, startedAtMs, result, finish, reset } = useQuizStore();
   const [loading, setLoading] = useState(false);
 
   const answeredCount = useMemo(() => {
