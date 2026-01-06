@@ -266,6 +266,18 @@ export default function QuizIndex() {
 
         <View style={styles.tipBox}>
           <Ionicons name="bulb" size={18} color={colors.primary2} />
+  levelCardSelected: {
+    borderColor: colors.primary,
+  },
+  modeBtnDisabled: {
+    opacity: 0.55,
+  },
+  modeBtnTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+
           <Text style={styles.tipText}>
             Astuce: pour les badges “Boss Défense/Attaque/Remises”, réussis 2 quiz Boss sur le même thème.
           </Text>
