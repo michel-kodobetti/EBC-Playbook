@@ -279,7 +279,6 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   card: {
-    flex: 1,
     backgroundColor: colors.card,
     borderColor: colors.border,
   scroll: {
