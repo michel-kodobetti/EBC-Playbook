@@ -65,6 +65,7 @@ export const useQuizStore = create<QuizState>((set, get) => ({
   reset: () =>
     set({
       level: null,
+      category: null,
       startedAtMs: null,
       questions: [],
       index: 0,
