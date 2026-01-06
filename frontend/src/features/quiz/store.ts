@@ -3,6 +3,7 @@ import type { AnswerValue, QuestionPublic, SubmitAttemptResponse } from "./types
 
 export type QuizState = {
   level: 1 | 2 | 3 | null;
+  category: "defense" | "offense" | "inbound" | null;
   startedAtMs: number | null;
   questions: QuestionPublic[];
   index: number;
@@ -10,7 +11,7 @@ export type QuizState = {
   revealed: Record<string, boolean>; // question_id -> revealed
   result: SubmitAttemptResponse["result"] | null;
 
-  start: (level: 1 | 2 | 3, questions: QuestionPublic[]) => void;
+  start: (level: 1 | 2 | 3, questions: QuestionPublic[], category?: QuizState["category"]) => void;
   answer: (questionId: string, value: AnswerValue) => void;
   reveal: (questionId: string) => void;
   next: () => void;
