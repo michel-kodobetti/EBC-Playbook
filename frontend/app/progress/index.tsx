@@ -166,7 +166,7 @@ export default function ProgressIndex() {
               </View>
             ) : (
               <Text style={styles.muted}>
-                Pas encore. Fais 3 quiz réussis d’affilée pour débloquer “Série x3”.
+                Pas encore. Gagne des quiz pour débloquer des badges (ex: Victoires x3, Boss Défense…).
               </Text>
             )}
           </View>

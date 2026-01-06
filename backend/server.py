@@ -353,7 +353,7 @@ async def submit_quiz_attempt(payload: QuizAttemptCreate):
     # Badges (Phase D+):
     # - 3 badges sur le nombre TOTAL de quiz réussis
     # - 1 badge par thème quand tu réussis 2 quiz "Boss" (niveau 3) sur ce thème
-    new_badges: list[str] = []
+    #   (thème = Attaque/Défense/Remises)    new_badges: list[str] = []
     progress = await db.user_progress.find_one({"user_id": payload.user_id})
     existing_badges = set((progress or {}).get("badges", []))
 
