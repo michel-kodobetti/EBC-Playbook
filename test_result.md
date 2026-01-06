@@ -102,6 +102,20 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
+
+## backend:
+##   - task: "Phase B: banque de questions + génération quiz + soumission tentative + badges/séries + historique"
+##     implemented: true
+##     working: "NA"
+##     file: "backend/server.py"
+##     stuck_count: 0
+##     priority: "high"
+##     needs_retesting: true
+##     status_history:
+##       - working: "NA"
+##         agent: "main"
+##         comment: "Ajout /api/quizzes/generate, /api/quiz-attempts, /api/quiz-attempts (list). Seed automatique ~36 questions (3 niveaux)."
+
 ## user_problem_statement: "Construire une app iPhone (Expo) pour apprendre le plan de jeu basket + quiz 3 niveaux (10 questions) + parcours adaptatif + badges/historique/stats."
 ## backend:
 ##   - task: "Phase A: API playbook (plays list + play detail) + seed depuis PDF"
