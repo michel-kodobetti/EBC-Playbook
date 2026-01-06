@@ -131,43 +131,45 @@ export default function QuizIndex() {
             level={1}
             title="Rookie"
             subtitle="Tu bosses les bases."
-            onPress={() => startQuiz(1)}
-            loading={loadingLevel === 1}
+            selected={selectedLevel === 1}
+            onPress={() => setSelectedLevel((cur) => (cur === 1 ? null : 1))}
           />
-          <View style={styles.modeRow}>
-            <Pressable
-              style={styles.modeBtn}
-              onPress={() => startQuiz(1)}
-              disabled={loadingLevel !== null}
-            >
-              <Text style={styles.modeBtnTitle}>Mix</Text>
-              <Text style={styles.modeBtnSub}>10 questions</Text>
-            </Pressable>
-            <Pressable
-              style={styles.modeBtn}
-              onPress={() => startQuiz(1, "defense")}
-              disabled={loadingLevel !== null}
-            >
-              <Text style={styles.modeBtnTitle}>Défense</Text>
-              <Text style={styles.modeBtnSub}>N1</Text>
-            </Pressable>
-            <Pressable
-              style={styles.modeBtn}
-              onPress={() => startQuiz(1, "offense")}
-              disabled={loadingLevel !== null}
-            >
-              <Text style={styles.modeBtnTitle}>Attaque</Text>
-              <Text style={styles.modeBtnSub}>N1</Text>
-            </Pressable>
-            <Pressable
-              style={styles.modeBtn}
-              onPress={() => startQuiz(1, "inbound")}
-              disabled={loadingLevel !== null}
-            >
-              <Text style={styles.modeBtnTitle}>Remises</Text>
-              <Text style={styles.modeBtnSub}>N1</Text>
-            </Pressable>
-          </View>
+          {selectedLevel === 1 ? (
+            <View style={styles.modeRow}>
+              <ModeButton
+                title="Mix"
+                subtitle="10 questions"
+                onPress={() => startQuiz(1)}
+                loading={loadingModeKey === "1-mix"}
+                variant="normal"
+                disabled={loadingLevel !== null}
+              />
+              <ModeButton
+                title="Défense"
+                subtitle="N1"
+                onPress={() => startQuiz(1, "defense")}
+                loading={loadingModeKey === "1-defense"}
+                variant="normal"
+                disabled={loadingLevel !== null}
+              />
+              <ModeButton
+                title="Attaque"
+                subtitle="N1"
+                onPress={() => startQuiz(1, "offense")}
+                loading={loadingModeKey === "1-offense"}
+                variant="normal"
+                disabled={loadingLevel !== null}
+              />
+              <ModeButton
+                title="Remises"
+                subtitle="N1"
+                onPress={() => startQuiz(1, "inbound")}
+                loading={loadingModeKey === "1-inbound"}
+                variant="normal"
+                disabled={loadingLevel !== null}
+              />
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.levelBlock}>
@@ -175,43 +177,45 @@ export default function QuizIndex() {
             level={2}
             title="Confirmé"
             subtitle="Tu retiens les rôles et les consignes."
-            onPress={() => startQuiz(2)}
-            loading={loadingLevel === 2}
+            selected={selectedLevel === 2}
+            onPress={() => setSelectedLevel((cur) => (cur === 2 ? null : 2))}
           />
-          <View style={styles.modeRow}>
-            <Pressable
-              style={styles.modeBtn}
-              onPress={() => startQuiz(2)}
-              disabled={loadingLevel !== null}
-            >
-              <Text style={styles.modeBtnTitle}>Mix</Text>
-              <Text style={styles.modeBtnSub}>10 questions</Text>
-            </Pressable>
-            <Pressable
-              style={styles.modeBtn}
-              onPress={() => startQuiz(2, "defense")}
-              disabled={loadingLevel !== null}
-            >
-              <Text style={styles.modeBtnTitle}>Défense</Text>
-              <Text style={styles.modeBtnSub}>N2</Text>
-            </Pressable>
-            <Pressable
-              style={styles.modeBtn}
-              onPress={() => startQuiz(2, "offense")}
-              disabled={loadingLevel !== null}
-            >
-              <Text style={styles.modeBtnTitle}>Attaque</Text>
-              <Text style={styles.modeBtnSub}>N2</Text>
-            </Pressable>
-            <Pressable
-              style={styles.modeBtn}
-              onPress={() => startQuiz(2, "inbound")}
-              disabled={loadingLevel !== null}
-            >
-              <Text style={styles.modeBtnTitle}>Remises</Text>
-              <Text style={styles.modeBtnSub}>N2</Text>
-            </Pressable>
-          </View>
+          {selectedLevel === 2 ? (
+            <View style={styles.modeRow}>
+              <ModeButton
+                title="Mix"
+                subtitle="10 questions"
+                onPress={() => startQuiz(2)}
+                loading={loadingModeKey === "2-mix"}
+                variant="normal"
+                disabled={loadingLevel !== null}
+              />
+              <ModeButton
+                title="Défense"
+                subtitle="N2"
+                onPress={() => startQuiz(2, "defense")}
+                loading={loadingModeKey === "2-defense"}
+                variant="normal"
+                disabled={loadingLevel !== null}
+              />
+              <ModeButton
+                title="Attaque"
+                subtitle="N2"
+                onPress={() => startQuiz(2, "offense")}
+                loading={loadingModeKey === "2-offense"}
+                variant="normal"
+                disabled={loadingLevel !== null}
+              />
+              <ModeButton
+                title="Remises"
+                subtitle="N2"
+                onPress={() => startQuiz(2, "inbound")}
+                loading={loadingModeKey === "2-inbound"}
+                variant="normal"
+                disabled={loadingLevel !== null}
+              />
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.levelBlock}>
@@ -219,43 +223,45 @@ export default function QuizIndex() {
             level={3}
             title="Boss"
             subtitle="Le mode qui débloque les badges de thème."
-            onPress={() => startQuiz(3)}
-            loading={loadingLevel === 3}
+            selected={selectedLevel === 3}
+            onPress={() => setSelectedLevel((cur) => (cur === 3 ? null : 3))}
           />
-          <View style={styles.modeRow}>
-            <Pressable
-              style={styles.modeBtnBoss}
-              onPress={() => startQuiz(3)}
-              disabled={loadingLevel !== null}
-            >
-              <Text style={styles.modeBtnTitle}>Mix</Text>
-              <Text style={styles.modeBtnSub}>10 questions</Text>
-            </Pressable>
-            <Pressable
-              style={styles.modeBtnBoss}
-              onPress={() => startQuiz(3, "defense")}
-              disabled={loadingLevel !== null}
-            >
-              <Text style={styles.modeBtnTitle}>Défense</Text>
-              <Text style={styles.modeBtnSub}>Boss</Text>
-            </Pressable>
-            <Pressable
-              style={styles.modeBtnBoss}
-              onPress={() => startQuiz(3, "offense")}
-              disabled={loadingLevel !== null}
-            >
-              <Text style={styles.modeBtnTitle}>Attaque</Text>
-              <Text style={styles.modeBtnSub}>Boss</Text>
-            </Pressable>
-            <Pressable
-              style={styles.modeBtnBoss}
-              onPress={() => startQuiz(3, "inbound")}
-              disabled={loadingLevel !== null}
-            >
-              <Text style={styles.modeBtnTitle}>Remises</Text>
-              <Text style={styles.modeBtnSub}>Boss</Text>
-            </Pressable>
-          </View>
+          {selectedLevel === 3 ? (
+            <View style={styles.modeRow}>
+              <ModeButton
+                title="Mix"
+                subtitle="10 questions"
+                onPress={() => startQuiz(3)}
+                loading={loadingModeKey === "3-mix"}
+                variant="boss"
+                disabled={loadingLevel !== null}
+              />
+              <ModeButton
+                title="Défense"
+                subtitle="Boss"
+                onPress={() => startQuiz(3, "defense")}
+                loading={loadingModeKey === "3-defense"}
+                variant="boss"
+                disabled={loadingLevel !== null}
+              />
+              <ModeButton
+                title="Attaque"
+                subtitle="Boss"
+                onPress={() => startQuiz(3, "offense")}
+                loading={loadingModeKey === "3-offense"}
+                variant="boss"
+                disabled={loadingLevel !== null}
+              />
+              <ModeButton
+                title="Remises"
+                subtitle="Boss"
+                onPress={() => startQuiz(3, "inbound")}
+                loading={loadingModeKey === "3-inbound"}
+                variant="boss"
+                disabled={loadingLevel !== null}
+              />
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.tipBox}>
