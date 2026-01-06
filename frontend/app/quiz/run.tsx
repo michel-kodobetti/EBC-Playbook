@@ -70,6 +70,14 @@ export default function QuizRun() {
   const userValue = qid ? answers[qid] : undefined;
   const isRevealed = qid ? !!revealed[qid] : false;
 
+  // Reset reveal UI when question changes
+  React.useEffect(() => {
+    setRevealError(null);
+    setRevealAnswer(null);
+    setRevealExplanation(null);
+    setRevealLoading(false);
+  }, [qid]);
+
   const progressLabel = useMemo(() => {
     if (!questions.length) return "";
     return `${index + 1} / ${questions.length}`;
