@@ -393,6 +393,11 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     fontWeight: "700",
   },
+  errorText: {
+    color: colors.danger,
+    fontWeight: "800",
+    fontSize: 12,
+  },
   navRow: {
     flexDirection: "row",
     gap: 12,
