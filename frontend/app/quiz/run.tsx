@@ -255,12 +255,6 @@ export default function QuizRun() {
           )}
         </View>
 
-        {submitting ? (
-          <View style={styles.submittingRow}>
-            <ActivityIndicator color={colors.primary} />
-            <Text style={styles.submittingText}>Envoi…</Text>
-          </View>
-        ) : null}
       </View>
     </Screen>
   );
