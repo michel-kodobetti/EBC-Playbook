@@ -221,7 +221,12 @@ async def get_play(play_id: str):
 
 
 @api_router.get("/quizzes/generate", response_model=QuizGenerateResponse)
-async def generate_quiz(level: int, limit: int = 10, category: Optional[str] = None):
+async def generate_quiz(
+    level: int,
+    limit: int = 10,
+    category: Optional[str] = None,
+    mode: Optional[str] = None,
+):
     if level not in (1, 2, 3):
         raise HTTPException(status_code=400, detail="level doit être 1, 2 ou 3")
     if limit <= 0 or limit > 30:
