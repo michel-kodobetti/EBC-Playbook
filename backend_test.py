@@ -304,36 +304,198 @@ def test_quiz_attempts_list(results: TestResults, user_id: str):
     except Exception as e:
         results.failure("Quiz attempts list", f"Request failed: {str(e)}")
 
+def test_progress_overview_with_existing_user(results: TestResults):
+    """Test Phase D.1: GET /api/progress/overview?user_id=demo -> 200 with non-null fields"""
+    print("\n=== Testing Progress Overview - Existing User ===")
+    
+    try:
+        response = requests.get(f"{API_BASE}/progress/overview?user_id=demo", timeout=10)
+        
+        if response.status_code != 200:
+            results.failure("Progress overview existing user", f"Status code {response.status_code}, response: {response.text}")
+            return
+            
+        data = response.json()
+        
+        # Check required fields exist and are not null
+        required_fields = ['user_id', 'badges', 'streak', 'stats']
+        for field in required_fields:
+            if field not in data:
+                results.failure("Progress overview existing user", f"Missing field '{field}'")
+                return
+                
+        # Check streak structure and integer types
+        streak = data.get('streak', {})
+        if 'current' not in streak or 'best' not in streak:
+            results.failure("Progress overview existing user", "streak missing 'current' or 'best' fields")
+            return
+            
+        # Verify streak values are integers
+        if not isinstance(streak['current'], int) or not isinstance(streak['best'], int):
+            results.failure("Progress overview existing user", f"streak.current ({type(streak['current'])}) and streak.best ({type(streak['best'])}) must be integers")
+            return
+            
+        # Check stats structure
+        stats = data.get('stats', {})
+        required_stats = ['attempts', 'avg_score', 'best_score', 'avg_time_sec', 'by_level']
+        for stat in required_stats:
+            if stat not in stats:
+                results.failure("Progress overview existing user", f"Missing stats field '{stat}'")
+                return
+                
+        # Check by_level structure
+        by_level = stats.get('by_level', {})
+        if not isinstance(by_level, dict):
+            results.failure("Progress overview existing user", "by_level should be a dict")
+            return
+            
+        results.success(f"Progress overview existing user - 200 status, all required fields present, streak types are int")
+        
+    except Exception as e:
+        results.failure("Progress overview existing user", f"Request failed: {str(e)}")
+
+def test_progress_overview_new_user(results: TestResults):
+    """Test Phase D.2: GET /api/progress/overview?user_id=new_user -> 200 with default values"""
+    print("\n=== Testing Progress Overview - New User ===")
+    
+    try:
+        # Use a unique user ID that shouldn't exist
+        new_user_id = f"test_user_no_attempts_{uuid.uuid4().hex[:8]}"
+        response = requests.get(f"{API_BASE}/progress/overview?user_id={new_user_id}", timeout=10)
+        
+        if response.status_code != 200:
+            results.failure("Progress overview new user", f"Status code {response.status_code}, response: {response.text}")
+            return
+            
+        data = response.json()
+        
+        # Check default values for new user
+        stats = data.get('stats', {})
+        streak = data.get('streak', {})
+        
+        # Verify default values
+        if stats.get('attempts') != 0:
+            results.failure("Progress overview new user", f"Expected attempts=0, got {stats.get('attempts')}")
+            return
+            
+        if stats.get('avg_score') != 0.0:
+            results.failure("Progress overview new user", f"Expected avg_score=0.0, got {stats.get('avg_score')}")
+            return
+            
+        if stats.get('best_score') != 0:
+            results.failure("Progress overview new user", f"Expected best_score=0, got {stats.get('best_score')}")
+            return
+            
+        if stats.get('avg_time_sec') != 0.0:
+            results.failure("Progress overview new user", f"Expected avg_time_sec=0.0, got {stats.get('avg_time_sec')}")
+            return
+            
+        # Verify streak values are integers and default to 0
+        if not isinstance(streak.get('current'), int) or streak.get('current') != 0:
+            results.failure("Progress overview new user", f"Expected streak.current=0 (int), got {streak.get('current')} ({type(streak.get('current'))})")
+            return
+            
+        if not isinstance(streak.get('best'), int) or streak.get('best') != 0:
+            results.failure("Progress overview new user", f"Expected streak.best=0 (int), got {streak.get('best')} ({type(streak.get('best'))})")
+            return
+            
+        results.success("Progress overview new user - 200 status, all default values correct, streak types are int")
+        
+    except Exception as e:
+        results.failure("Progress overview new user", f"Request failed: {str(e)}")
+
+def test_streak_integer_types(results: TestResults):
+    """Test Phase D.3: Verify streak.current and streak.best are integers"""
+    print("\n=== Testing Streak Integer Types ===")
+    
+    try:
+        response = requests.get(f"{API_BASE}/progress/overview?user_id=demo", timeout=10)
+        
+        if response.status_code != 200:
+            results.failure("Streak integer types", "Could not get data for type check")
+            return
+            
+        data = response.json()
+        streak = data.get('streak', {})
+        
+        current_type = type(streak.get('current'))
+        best_type = type(streak.get('best'))
+        
+        if current_type != int:
+            results.failure("Streak integer types", f"streak.current is {current_type}, expected int")
+            return
+            
+        if best_type != int:
+            results.failure("Streak integer types", f"streak.best is {best_type}, expected int")
+            return
+            
+        results.success(f"Streak integer types - streak.current and streak.best are both integers")
+        
+    except Exception as e:
+        results.failure("Streak integer types", f"Request failed: {str(e)}")
+
+def test_smoke_test_attempts_consistency(results: TestResults):
+    """Test Phase D.4: Smoke test - compare attempts count with GET /api/quiz-attempts"""
+    print("\n=== Testing Attempts Count Consistency ===")
+    
+    try:
+        # Get progress overview
+        progress_response = requests.get(f"{API_BASE}/progress/overview?user_id=demo", timeout=10)
+        if progress_response.status_code != 200:
+            results.failure("Attempts consistency", "Could not get progress overview")
+            return
+            
+        progress_data = progress_response.json()
+        progress_attempts = progress_data.get('stats', {}).get('attempts', 0)
+        
+        # Get quiz attempts
+        attempts_response = requests.get(f"{API_BASE}/quiz-attempts?user_id=demo", timeout=10)
+        if attempts_response.status_code != 200:
+            results.failure("Attempts consistency", "Could not get quiz attempts")
+            return
+            
+        attempts_data = attempts_response.json()
+        actual_attempts = len(attempts_data.get('attempts', []))
+        
+        if progress_attempts != actual_attempts:
+            results.failure("Attempts consistency", f"Attempts count mismatch - progress: {progress_attempts}, actual: {actual_attempts}")
+            return
+            
+        results.success(f"Attempts consistency - progress overview and quiz attempts count match ({progress_attempts})")
+        
+    except Exception as e:
+        results.failure("Attempts consistency", f"Request failed: {str(e)}")
+
 def main():
-    """Run all backend tests for Phase B Quiz functionality."""
-    print("🏀 Starting Backend API Tests - Phase B Quiz")
+    """Run all backend tests for Phase B Quiz and Phase D Progress functionality."""
+    print("🏀 Starting Backend API Tests - Phase B Quiz + Phase D Progress")
     print("=" * 60)
     
     results = TestResults()
     
-    # Test 1: Quiz generation for all levels
+    # Phase B Tests
+    print("\n🔵 PHASE B TESTS - Quiz Functionality")
     test_quiz_generation_levels(results)
-    
-    # Test 2: Category filter
     test_category_filter(results)
-    
-    # Test 3.1: Quiz attempts nominal case
     user_id = test_quiz_attempts_nominal(results)
-    
-    # Test 3.2 & 3.3: Quiz attempts error cases
     test_quiz_attempts_errors(results)
-    
-    # Test 4: Quiz attempts list
     test_quiz_attempts_list(results, user_id)
+    
+    # Phase D Tests
+    print("\n🟢 PHASE D TESTS - Progress Overview")
+    test_progress_overview_with_existing_user(results)
+    test_progress_overview_new_user(results)
+    test_streak_integer_types(results)
+    test_smoke_test_attempts_consistency(results)
     
     print("\n" + "=" * 60)
     success = results.summary()
     
     if success:
-        print("🎉 All Phase B backend tests passed!")
+        print("🎉 All Phase B + Phase D backend tests passed!")
         return 0
     else:
-        print("💥 Some Phase B backend tests failed!")
+        print("💥 Some backend tests failed!")
         return 1
 
 if __name__ == "__main__":
