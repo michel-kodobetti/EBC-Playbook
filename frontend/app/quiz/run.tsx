@@ -14,6 +14,7 @@ import { Screen } from "../../src/components/Screen";
 import { colors } from "../../src/theme/colors";
 import { useQuizStore } from "../../src/features/quiz/store";
 import type { AnswerValue, QuestionPublic } from "../../src/features/quiz/types";
+import { revealQuestion } from "../../src/features/quiz/reveal";
 
 function ChoiceButton({
   label,
