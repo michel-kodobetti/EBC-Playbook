@@ -122,6 +122,20 @@
 
 ## backend:
 ##   - task: "Phase C: learning path adaptatif (GET /api/learning-path)"
+##     implemented: false
+##     working: "NA"
+##     file: "backend/server.py"
+##     stuck_count: 0
+##     priority: "high"
+##     needs_retesting: true
+##     status_history:
+##       - working: "NA"
+##         agent: "main"
+##         comment: "(placeholder)"
+
+
+## backend:
+##   - task: "Phase C: learning path adaptatif (GET /api/learning-path)"
 ##     implemented: true
 ##     working: "NA"
 ##     file: "backend/server.py"
@@ -131,7 +145,7 @@
 ##     status_history:
 ##       - working: "NA"
 ##         agent: "main"
-##         comment: "Ajout endpoint /api/learning-path?user_id=... qui propose des missions (revoir un système + quiz) selon les résultats et le niveau actuel estimé."
+##         comment: "Ajout endpoint /api/learning-path?user_id=... : calcule niveau actuel (1-3) selon accuracy, choisit un thème faible et propose 2-3 missions (fiche + quiz thème)."
 ## frontend:
 ##   - task: "Phase C: écran Parcours branché (missions + bouton lancer quiz/ouvrir fiche)"
 ##     implemented: true

@@ -194,6 +194,34 @@ class RevealQuestionResponse(BaseModel):
     play_name: Optional[str] = None
 
 
+
+# -----------------------------
+# Learning Path models (Phase C)
+# -----------------------------
+
+
+class LearningStepLearn(BaseModel):
+    type: str = "learn"
+    title: str
+    reason: str
+    play_id: str
+
+
+class LearningStepQuiz(BaseModel):
+    type: str = "quiz"
+    title: str
+    reason: str
+    level: int
+    category: Optional[str] = None  # defense/offense/inbound
+    mode: str = "mixed"  # mixed | theme
+
+
+class LearningPathResponse(BaseModel):
+    user_id: str
+    current_level: int
+    next_steps: List[dict]
+
+
 @api_router.get("/plays")
 async def list_plays(category: Optional[str] = None):
     query: dict = {}
@@ -421,6 +449,143 @@ async def submit_quiz_attempt(payload: QuizAttemptCreate):
                 "boss_passed_by_category": boss_passed_by_category,
                 "updated_at": datetime.utcnow(),
             }
+
+
+@api_router.get("/learning-path", response_model=LearningPathResponse)
+async def learning_path(user_id: str):
+    if not user_id:
+        raise HTTPException(status_code=400, detail="user_id manquant")
+
+    # Fetch last attempts
+    attempts = (
+        await db.quiz_attempts.find({"user_id": user_id})
+        .sort("created_at", -1)
+        .limit(50)
+        .to_list(50)
+    )
+
+    # If user is new: start with a simple flow
+    if not attempts:
+        # default: start on defense basics
+        play = await db.plays.find_one({"name": "Repli défensif"})
+        if not play:
+            play = await db.plays.find_one({})
+        play_id = oid_str(play.get("_id")) if play else ""
+        return {
+            "user_id": user_id,
+            "current_level": 1,
+            "next_steps": [
+                {
+                    "type": "learn",
+                    "title": "Mission 1: apprends le repli défensif",
+                    "reason": "Tu démarres: on commence par un essentiel.",
+                    "play_id": play_id,
+                },
+                {
+                    "type": "quiz",
+                    "title": "Mission 2: quiz Rookie (mix)",
+                    "reason": "10 questions pour te mettre dans le rythme.",
+                    "level": 1,
+                    "mode": "mixed",
+                },
+            ],
+        }
+
+    # Compute accuracy by level
+    level_stats = {1: {"s": 0, "n": 0}, 2: {"s": 0, "n": 0}, 3: {"s": 0, "n": 0}}
+    for a in attempts:
+        lvl = int(a.get("level", 0))
+        if lvl not in (1, 2, 3):
+            continue
+        score = int(a.get("score", 0))
+        level_stats[lvl]["s"] += score
+        level_stats[lvl]["n"] += 1
+
+    def level_accuracy(lvl: int) -> float:
+        n = level_stats[lvl]["n"]
+        return (level_stats[lvl]["s"] / float(n * 10)) if n else 0.0
+
+    current_level = 1
+    if level_stats[1]["n"] >= 2 and level_accuracy(1) >= 0.8:
+        current_level = 2
+    if level_stats[2]["n"] >= 2 and level_accuracy(2) >= 0.8:
+        current_level = 3
+
+    # Compute stats by category (use stored attempt category; ignore mixed attempts without category)
+    cats = ["defense", "offense", "inbound"]
+    cat_scores: dict[str, list[int]] = {c: [] for c in cats}
+    for a in attempts:
+        c = a.get("category")
+        if c in cat_scores:
+            cat_scores[c].append(int(a.get("score", 0)))
+
+    def cat_avg(cat: str) -> float:
+        scores = cat_scores.get(cat) or []
+        scores = scores[:5]  # last 5
+        return (sum(scores) / float(len(scores))) if scores else -1.0
+
+    # Pick focus category: lowest average among categories attempted, else defense
+    attempted = [c for c in cats if cat_avg(c) >= 0]
+    if attempted:
+        focus_category = sorted(attempted, key=lambda c: cat_avg(c))[0]
+        focus_reason = f"Ton score est le plus bas en {focus_category}."
+    else:
+        focus_category = "defense"
+        focus_reason = "On part sur la défense pour construire une base solide."
+
+    # Choose level for the mission
+    focus_level = current_level
+    if current_level == 3 and cat_avg(focus_category) >= 0 and cat_avg(focus_category) < 6.0:
+        # If you're struggling in Boss on that theme, step down once
+        focus_level = 2
+
+    # Pick a play from that category (random)
+    play_pick = (
+        await db.plays.aggregate(
+            [{"$match": {"category": focus_category}}, {"$sample": {"size": 1}}]
+        ).to_list(1)
+    )
+    play = play_pick[0] if play_pick else None
+    play_id = oid_str(play.get("_id")) if play else ""
+    play_name = play.get("name") if play else "un système"
+
+    cat_label = {
+        "defense": "Défense",
+        "offense": "Attaque",
+        "inbound": "Remises",
+    }.get(focus_category, focus_category)
+
+    next_steps = [
+        {
+            "type": "learn",
+            "title": f"Mission: revois {play_name}",
+            "reason": focus_reason,
+            "play_id": play_id,
+        },
+        {
+            "type": "quiz",
+            "title": f"Mission: quiz {cat_label} (niveau {focus_level})",
+            "reason": "Tu réponds, tu regardes la correction, tu progresses.",
+            "level": int(focus_level),
+            "category": focus_category,
+            "mode": "theme",
+        },
+    ]
+
+    # Bonus: if you are doing well, propose a Boss challenge
+    if current_level < 3 and level_accuracy(current_level) >= 0.85:
+        next_steps.append(
+            {
+                "type": "quiz",
+                "title": "Bonus: défi Boss (mix)",
+                "reason": "Si tu le réussis, tu passes un cap.",
+                "level": 3,
+                "mode": "mixed",
+            }
+        )
+
+    return {"user_id": user_id, "current_level": current_level, "next_steps": next_steps}
+
         },
         upsert=True,
     )
