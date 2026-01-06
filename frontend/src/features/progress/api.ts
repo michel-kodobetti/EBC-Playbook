@@ -10,7 +10,10 @@ export type ProgressOverview = {
     best_score: number;
     avg_time_sec: number;
     total_questions: number;
-    by_level: Record<"1" | "2" | "3", { attempts: number; avg_score: number; accuracy: number }>;
+    by_level: Record<
+      "1" | "2" | "3",
+      { attempts: number; avg_score: number; accuracy: number }
+    >;
   };
 };
 
