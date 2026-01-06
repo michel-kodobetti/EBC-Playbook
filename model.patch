@@ -37,7 +37,7 @@ index e3d61ce..e69de29 100644
 ---+
 ---+
 ---+# Backend URL from frontend/.env
----+BACKEND_URL = "https://play-scholar-1.preview.emergentagent.com/api"
+---+BACKEND_URL = "https://ballerplaybook.preview.emergentagent.com/api"
 ---+
 ---+class DeploymentTester:
 ---+    def __init__(self):

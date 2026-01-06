@@ -16,7 +16,7 @@ from typing import Any, Dict, List
 
 
 # Backend URL from frontend/.env
-BACKEND_URL = "https://play-scholar-1.preview.emergentagent.com/api"
+BACKEND_URL = "https://ballerplaybook.preview.emergentagent.com/api"
 
 class DeploymentTester:
     def __init__(self):
