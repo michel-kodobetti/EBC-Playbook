@@ -198,6 +198,32 @@
 ##   version: "1.0"
 ##   test_sequence: 2
 ##   run_ui: false
+
+## backend:
+##   - task: "Phase D: stats + badges + historique (GET /api/progress/overview)"
+##     implemented: true
+##     working: "NA"
+##     file: "backend/server.py"
+##     stuck_count: 0
+##     priority: "high"
+##     needs_retesting: true
+##     status_history:
+##       - working: "NA"
+##         agent: "main"
+##         comment: "Ajout endpoint /api/progress/overview?user_id=... (stats agrégées + badges + séries)."
+## frontend:
+##   - task: "Phase D: écran Progression branché (stats + badges + historique)"
+##     implemented: true
+##     working: "NA"
+##     file: "frontend/app/progress/index.tsx"
+##     stuck_count: 0
+##     priority: "high"
+##     needs_retesting: false
+##     status_history:
+##       - working: "NA"
+##         agent: "main"
+##         comment: "Écran Progression lit user_id local, appelle /api/progress/overview et /api/quiz-attempts, affiche stats, badges, historique + pull-to-refresh."
+
 ## test_plan:
 ##   current_focus:
 ##     - "Phase B: banque de questions + génération quiz + soumission tentative + badges/séries + historique"
