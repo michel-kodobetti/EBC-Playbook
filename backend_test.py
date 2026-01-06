@@ -92,7 +92,7 @@ def test_quiz_generation_levels(results: TestResults):
             # Check expected fields and NO answer field
             all_questions_valid = True
             for i, question in enumerate(questions):
-                required_fields = ["id", "level", "type", "play_name", "prompt"]
+                required_fields = ["_id", "level", "type", "play_name", "prompt"]
                 missing_fields = [field for field in required_fields if field not in question]
                 if missing_fields:
                     results.failure(f"Quiz generation level {level}", f"Question {i+1} missing fields: {missing_fields}")
@@ -116,7 +116,8 @@ def test_category_filter(results: TestResults):
     print("\n=== Testing Category Filter ===")
     
     try:
-        response = requests.get(f"{API_BASE}/quizzes/generate?level=1&category=defense", timeout=10)
+        # Use limit=5 since there are only 5 defense questions available
+        response = requests.get(f"{API_BASE}/quizzes/generate?level=1&category=defense&limit=5", timeout=10)
         
         if response.status_code != 200:
             results.failure("Category filter defense", f"Status code {response.status_code}, response: {response.text}")
@@ -153,7 +154,7 @@ def test_quiz_attempts_nominal(results: TestResults):
             
         quiz_data = response.json()
         questions = quiz_data["quiz"]["questions"]
-        question_ids = [q["id"] for q in questions]
+        question_ids = [q["_id"] for q in questions]  # Use _id instead of id
         
         # Generate test user ID
         user_id = f"test_user_{uuid.uuid4().hex[:8]}"
@@ -163,10 +164,10 @@ def test_quiz_attempts_nominal(results: TestResults):
         for q in questions:
             if q.get("type") == "mcq":
                 # Random MCQ answer (A, B, C, D)
-                answers.append({"question_id": q["id"], "value": "A"})
+                answers.append({"question_id": q["_id"], "value": "A"})
             else:
                 # True/False question
-                answers.append({"question_id": q["id"], "value": True})
+                answers.append({"question_id": q["_id"], "value": True})
         
         attempt_payload = {
             "user_id": user_id,
@@ -220,8 +221,8 @@ def test_quiz_attempts_errors(results: TestResults):
             
         quiz_data = response.json()
         questions = quiz_data["quiz"]["questions"]
-        question_ids = [q["id"] for q in questions]
-        answers = [{"question_id": q["id"], "value": "A"} for q in questions]
+        question_ids = [q["_id"] for q in questions]  # Use _id instead of id
+        answers = [{"question_id": q["_id"], "value": "A"} for q in questions]
         
         user_id = f"test_user_{uuid.uuid4().hex[:8]}"
         
