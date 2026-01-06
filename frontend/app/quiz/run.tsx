@@ -93,7 +93,7 @@ export default function QuizRun() {
             style={styles.primaryBtn}
             onPress={() => {
               reset();
-              router.replace("/quiz/index");
+              router.replace("/quiz");
             }}
           >
             <Text style={styles.primaryText}>Retour</Text>

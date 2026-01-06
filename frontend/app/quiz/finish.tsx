@@ -117,7 +117,7 @@ export default function QuizFinish() {
                 style={styles.secondaryBtn}
                 onPress={() => {
                   reset();
-                  router.replace("/quiz/index");
+                  router.replace("/quiz");
                 }}
               >
                 <Ionicons name="refresh" size={18} color={colors.text} />
