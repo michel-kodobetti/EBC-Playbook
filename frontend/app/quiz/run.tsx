@@ -167,23 +167,51 @@ export default function QuizRun() {
 
           {!isRevealed ? (
             <Pressable
-              style={[styles.revealBtn, !isAnswered(q, userValue) ? styles.revealBtnDisabled : null]}
-              disabled={!isAnswered(q, userValue)}
-              onPress={() => reveal(q._id)}
+              style={[
+                styles.revealBtn,
+                !isAnswered(q, userValue) || revealLoading ? styles.revealBtnDisabled : null,
+              ]}
+              disabled={!isAnswered(q, userValue) || revealLoading}
+              onPress={async () => {
+                if (!isAnswered(q, userValue)) return;
+                setRevealError(null);
+                setRevealLoading(true);
+                try {
+                  const res = await revealQuestion(q._id);
+                  setRevealAnswer(res.correct_answer as AnswerValue);
+                  setRevealExplanation(res.explanation || null);
+                  reveal(q._id);
+                } catch (e: any) {
+                  setRevealError(e?.message || String(e));
+                } finally {
+                  setRevealLoading(false);
+                }
+              }}
             >
-              <Ionicons name="eye" size={18} color={colors.bg} />
-              <Text style={styles.revealText}>Voir la correction</Text>
+              {revealLoading ? (
+                <ActivityIndicator color={colors.bg} />
+              ) : (
+                <Ionicons name="eye" size={18} color={colors.bg} />
+              )}
+              <Text style={styles.revealText}>
+                {revealLoading ? "Correction…" : "Voir la correction"}
+              </Text>
             </Pressable>
           ) : (
             <View style={styles.revealedBox}>
               <Text style={styles.revealedTitle}>Correction</Text>
+
               <Text style={styles.revealedText}>
                 Ta réponse: {typeof userValue === "boolean" ? (userValue ? "Vrai" : "Faux") : String(userValue || "-")}
               </Text>
-              <Text style={styles.revealedHint}>
-                Note: le score final sera calculé à la fin du quiz.
+              <Text style={styles.revealedText}>
+                Bonne réponse: {typeof revealAnswer === "boolean" ? (revealAnswer ? "Vrai" : "Faux") : String(revealAnswer || "-")}
               </Text>
-              {q.explanation ? <Text style={styles.explanation}>{q.explanation}</Text> : null}
+
+              {revealError ? <Text style={styles.errorText}>{revealError}</Text> : null}
+              {revealExplanation ? (
+                <Text style={styles.explanation}>{revealExplanation}</Text>
+              ) : null}
             </View>
           )}
         </View>
