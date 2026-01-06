@@ -55,6 +55,7 @@ export default function QuizFinish() {
       const res = await submitAttempt({
         user_id: userId,
         level,
+        category: category || undefined,
         question_ids,
         answers: payloadAnswers,
         duration_sec: durationSec,
