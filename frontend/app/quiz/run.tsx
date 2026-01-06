@@ -116,7 +116,12 @@ export default function QuizRun() {
       />
 
       <View style={styles.wrap}>
-        <View style={styles.card}>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.card}>
           <View style={styles.metaRow}>
             <View style={styles.metaChip}>
               <Text style={styles.metaChipText}>
