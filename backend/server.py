@@ -249,6 +249,29 @@ async def generate_quiz(level: int, limit: int = 10, category: Optional[str] = N
     return {"quiz": {"level": int(level), "questions": docs}}
 
 
+@api_router.post("/questions/reveal", response_model=RevealQuestionResponse)
+async def reveal_question(payload: RevealQuestionRequest):
+    """Retourne la bonne réponse d’une question (pour correction question par question)."""
+    try:
+        oid = ObjectId(payload.question_id)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail="question_id invalide") from e
+
+    q = await db.questions.find_one({"_id": oid})
+    if not q:
+        raise HTTPException(status_code=404, detail="Question introuvable")
+
+    return {
+        "question_id": oid_str(q.get("_id")),
+        "correct_answer": q.get("answer"),
+        "explanation": q.get("explanation"),
+        "type": q.get("type"),
+        "choices": q.get("choices"),
+        "play_name": q.get("play_name"),
+    }
+
+
+
 @api_router.post("/quiz-attempts", response_model=QuizAttemptResponse)
 async def submit_quiz_attempt(payload: QuizAttemptCreate):
     if payload.level not in (1, 2, 3):
