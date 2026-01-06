@@ -324,6 +324,18 @@ const styles = StyleSheet.create({
   },
 
   levelCard: {
+  levelCardSelected: {
+    borderColor: colors.primary,
+  },
+  modeBtnDisabled: {
+    opacity: 0.55,
+  },
+  modeBtnTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+
     backgroundColor: colors.card,
     borderColor: colors.border,
     borderWidth: 1,
