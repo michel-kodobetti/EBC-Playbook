@@ -179,6 +179,19 @@ class QuizAttemptResponse(BaseModel):
     result: QuizAttemptResult
 
 
+class RevealQuestionRequest(BaseModel):
+    question_id: str
+
+
+class RevealQuestionResponse(BaseModel):
+    question_id: str
+    correct_answer: Any
+    explanation: Optional[str] = None
+    type: str
+    choices: Optional[List[str]] = None
+    play_name: Optional[str] = None
+
+
 @api_router.get("/plays")
 async def list_plays(category: Optional[str] = None):
     query: dict = {}
