@@ -373,8 +373,16 @@ async def submit_quiz_attempt(payload: QuizAttemptCreate):
     pass_threshold = int((total * 0.7) + 0.9999)
     passed = score >= pass_threshold
 
-    # Streak: consecutive passed quizzes
-    last = await db.quiz_attempts.find({"user_id": payload.user_id}).sort("created_at", -1).limit(1).to_list(1)
+    # Streak: consecutive passed quizzes (projection)
+    last = (
+        await db.quiz_attempts.find(
+            {"user_id": payload.user_id},
+            {"streak_after": 1, "created_at": 1},
+        )
+        .sort("created_at", -1)
+        .limit(1)
+        .to_list(1)
+    )
     prev_streak = int(last[0].get("streak_after", 0)) if last else 0
     streak_after = (prev_streak + 1) if passed else 0
 
@@ -610,7 +618,18 @@ async def list_quiz_attempts(user_id: str, limit: int = 50):
         raise HTTPException(status_code=400, detail="limit invalide")
 
     attempts = (
-        await db.quiz_attempts.find({"user_id": user_id})
+        await db.quiz_attempts.find(
+            {"user_id": user_id},
+            {
+                "level": 1,
+                "score": 1,
+                "duration_sec": 1,
+                "created_at": 1,
+                "streak_after": 1,
+                "category": 1,
+                "question_ids": 1,
+            },
+        )
         .sort("created_at", -1)
         .limit(int(limit))
         .to_list(int(limit))
