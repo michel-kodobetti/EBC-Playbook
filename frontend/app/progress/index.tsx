@@ -13,9 +13,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { SectionHeader } from "../../src/components/SectionHeader";
 import { colors } from "../../src/theme/colors";
-import { getOrCreateUserId } from "../../src/lib/userId";
 import { getProgressOverview } from "../../src/features/progress/api";
 import { getQuizAttempts } from "../../src/features/progress/history";
+import type { QuizAttempt } from "../../src/features/progress/history";
+import type { ProgressOverview } from "../../src/features/progress/api";
+import { useAuth } from "../../src/features/auth/AuthProvider";
 
 function formatSec(sec: number) {
   const s = Math.round(sec);
@@ -44,12 +46,13 @@ function StatCard({
 }
 
 export default function ProgressIndex() {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [overview, setOverview] = useState<any>(null);
-  const [attempts, setAttempts] = useState<any[]>([]);
+  const [overview, setOverview] = useState<ProgressOverview | null>(null);
+  const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
 
   const load = async (mode: "init" | "refresh") => {
     if (mode === "refresh") setRefreshing(true);
@@ -57,7 +60,8 @@ export default function ProgressIndex() {
 
     setError(null);
     try {
-      const uid = await getOrCreateUserId();
+      if (!user) throw new Error("Connecte-toi pour voir ta progression");
+      const uid = user._id;
       const [ov, at] = await Promise.all([
         getProgressOverview(uid),
         getQuizAttempts(uid, 30),
@@ -74,7 +78,7 @@ export default function ProgressIndex() {
 
   useEffect(() => {
     load("init");
-  }, []);
+  }, [user]);
 
   const badgeList = (overview?.badges || []) as string[];
 

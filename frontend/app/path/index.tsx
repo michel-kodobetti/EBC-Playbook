@@ -14,10 +14,11 @@ import { useRouter } from "expo-router";
 import { Screen } from "../../src/components/Screen";
 import { SectionHeader } from "../../src/components/SectionHeader";
 import { colors } from "../../src/theme/colors";
-import { getOrCreateUserId } from "../../src/lib/userId";
 import { getLearningPath } from "../../src/features/path/api";
 import { generateQuiz } from "../../src/features/quiz/api";
 import { useQuizStore } from "../../src/features/quiz/store";
+import type { LearningPathResponse, LearningStep } from "../../src/features/path/api";
+import { useAuth } from "../../src/features/auth/AuthProvider";
 
 function catLabel(cat?: string) {
   if (cat === "defense") return "Défense";
@@ -28,12 +29,13 @@ function catLabel(cat?: string) {
 
 export default function PathIndex() {
   const router = useRouter();
+  const { user } = useAuth();
   const start = useQuizStore((s) => s.start);
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<LearningPathResponse | null>(null);
 
   const load = async (mode: "init" | "refresh") => {
     if (mode === "refresh") setRefreshing(true);
@@ -41,7 +43,8 @@ export default function PathIndex() {
     setError(null);
 
     try {
-      const uid = await getOrCreateUserId();
+      if (!user) throw new Error("Connecte-toi pour afficher ton parcours");
+      const uid = user._id;
       const res = await getLearningPath(uid);
       setData(res);
     } catch (e: any) {
@@ -54,7 +57,7 @@ export default function PathIndex() {
 
   useEffect(() => {
     load("init");
-  }, []);
+  }, [user]);
 
   const steps = useMemo(() => data?.next_steps || [], [data]);
 
@@ -104,7 +107,7 @@ export default function PathIndex() {
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Prochaines missions</Text>
             <View style={styles.steps}>
-              {steps.map((s: any, idx: number) => {
+              {steps.map((s: LearningStep, idx: number) => {
                 if (s.type === "learn") {
                   return (
                     <View key={`${idx}-${s.title}`} style={styles.stepItem}>
@@ -141,7 +144,7 @@ export default function PathIndex() {
                       style={styles.stepBtnPrimary}
                       onPress={async () => {
                         const level = (s.level ?? 1) as 1 | 2 | 3;
-                        const category = s.category as any;
+                        const category = s.category;
                         const mode = s.mode === "theme" ? "theme" : undefined;
                         const res = await generateQuiz(level, category, mode);
                         start(level, res.quiz.questions, category || null);

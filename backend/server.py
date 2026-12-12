@@ -9,7 +9,7 @@ from typing import Any, List, Optional
 
 from bson import ObjectId
 from dotenv import load_dotenv
-from fastapi import APIRouter, FastAPI, HTTPException
+from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, Field
 from starlette.middleware.cors import CORSMiddleware
@@ -22,6 +22,13 @@ from src.seed_data import (
 )
 from src.seed_questions import SEED_QUESTIONS
 from src.seed_questions_extra import EXTRA_QUESTIONS
+from src.auth import (
+    create_local_token,
+    get_current_principal,
+    hash_password,
+    require_role,
+    verify_password,
+)
 
 
 ROOT_DIR = Path(__file__).parent
@@ -78,6 +85,11 @@ async def root():
     return {"message": "Playbook API OK"}
 
 
+@api_router.get("/health")
+async def health():
+    return {"status": "ok", "database": "connected"}
+
+
 @api_router.post("/status", response_model=StatusCheck)
 async def create_status_check(input: StatusCheckCreate):
     status_obj = StatusCheck(**input.dict())
@@ -89,6 +101,159 @@ async def create_status_check(input: StatusCheckCreate):
 async def get_status_checks():
     status_checks = await db.status_checks.find().to_list(1000)
     return [StatusCheck(**status_check) for status_check in status_checks]
+
+
+# -----------------------------
+# Accounts and teams
+# -----------------------------
+
+
+class RegisterRequest(BaseModel):
+    email: str
+    password: str
+    display_name: str
+    role: str = "player"
+    team_code: Optional[str] = None
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class TeamCreateRequest(BaseModel):
+    name: str
+    code: str
+
+
+class TeamMemberRequest(BaseModel):
+    user_id: str
+    role: str = "player"
+
+
+def public_user(doc: dict) -> dict:
+    return {
+        "_id": oid_str(doc.get("_id")),
+        "email": doc.get("email"),
+        "display_name": doc.get("display_name"),
+        "role": doc.get("role", "player"),
+        "team_id": oid_str(doc.get("team_id")) if doc.get("team_id") else None,
+    }
+
+
+@api_router.post("/auth/register")
+async def register(payload: RegisterRequest):
+    if len(payload.password) < 8:
+        raise HTTPException(status_code=400, detail="Le mot de passe doit contenir au moins 8 caracteres")
+    if payload.role not in ("player", "coach", "admin"):
+        raise HTTPException(status_code=400, detail="role invalide")
+
+    email = payload.email.strip().lower()
+    if await db.users.find_one({"email": email}):
+        raise HTTPException(status_code=409, detail="Cet email est deja utilise")
+
+    team_id = None
+    team_role = payload.role
+    if payload.team_code:
+        team = await db.teams.find_one({"code": payload.team_code.strip().upper()})
+        if not team:
+            raise HTTPException(status_code=404, detail="Code equipe invalide")
+        team_id = team["_id"]
+
+    user_doc = {
+        "email": email,
+        "display_name": payload.display_name.strip(),
+        "password_hash": hash_password(payload.password),
+        "role": team_role,
+        "team_id": team_id,
+        "created_at": datetime.utcnow(),
+        "updated_at": datetime.utcnow(),
+    }
+    result = await db.users.insert_one(user_doc)
+    user_doc["_id"] = result.inserted_id
+
+    token = create_local_token(
+        str(result.inserted_id),
+        role=team_role,
+        team_id=str(team_id) if team_id else None,
+    )
+    return {"token": token, "user": public_user(user_doc)}
+
+
+@api_router.post("/auth/login")
+async def login(payload: LoginRequest):
+    email = payload.email.strip().lower()
+    user = await db.users.find_one({"email": email})
+    if not user or not verify_password(payload.password, str(user.get("password_hash", ""))):
+        raise HTTPException(status_code=401, detail="Email ou mot de passe incorrect")
+
+    token = create_local_token(
+        oid_str(user["_id"]),
+        role=user.get("role", "player"),
+        team_id=oid_str(user.get("team_id")) if user.get("team_id") else None,
+    )
+    return {"token": token, "user": public_user(user)}
+
+
+@api_router.get("/auth/me")
+async def auth_me(principal: dict = Depends(get_current_principal)):
+    if principal.get("auth_provider") == "firebase":
+        uid = principal["sub"]
+        user = await db.users.find_one({"firebase_uid": uid})
+        if not user:
+            user = {
+                "_id": uid,
+                "email": principal.get("email"),
+                "display_name": principal.get("email", "").split("@")[0],
+                "role": "player",
+                "team_id": None,
+            }
+        return {"user": public_user(user)}
+
+    user = await db.users.find_one({"_id": ObjectId(principal["sub"])})
+    if not user:
+        raise HTTPException(status_code=404, detail="Utilisateur introuvable")
+    return {"user": public_user(user)}
+
+
+@api_router.post("/teams")
+async def create_team(
+    payload: TeamCreateRequest,
+    principal: dict = Depends(get_current_principal),
+):
+    require_role(principal, {"coach", "admin"})
+    code = payload.code.strip().upper()
+    if await db.teams.find_one({"code": code}):
+        raise HTTPException(status_code=409, detail="Ce code equipe existe deja")
+
+    owner_id = None
+    if principal.get("sub"):
+        try:
+            owner_id = ObjectId(principal["sub"])
+        except Exception:
+            owner_id = principal["sub"]
+
+    result = await db.teams.insert_one(
+        {
+            "name": payload.name.strip(),
+            "code": code,
+            "owner_id": owner_id,
+            "created_at": datetime.utcnow(),
+        }
+    )
+    team_id = result.inserted_id
+    if isinstance(owner_id, ObjectId):
+        await db.users.update_one(
+            {"_id": owner_id},
+            {"$set": {"team_id": team_id, "role": "coach"}},
+        )
+    return {
+        "team": {
+            "_id": oid_str(team_id),
+            "name": payload.name.strip(),
+            "code": code,
+        }
+    }
 
 
 # -----------------------------
@@ -243,6 +408,121 @@ async def get_play(play_id: str):
         raise HTTPException(status_code=404, detail="Jeu introuvable")
     return {"play": clean_mongo(play)}
 
+
+class PlayCreateRequest(BaseModel):
+    category: str
+    name: str
+    title: str
+    objective: str
+    key_rules: List[str] = []
+    roles: List[str] = []
+    keywords: List[str] = []
+    source: Optional[dict] = None
+
+
+class QuestionCreateRequest(BaseModel):
+    level: int
+    type: str
+    play_id: str
+    prompt: str
+    answer: Any
+    choices: Optional[List[str]] = None
+    explanation: Optional[str] = None
+
+
+@api_router.post("/plays")
+async def create_play(
+    payload: PlayCreateRequest,
+    principal: dict = Depends(get_current_principal),
+):
+    require_role(principal, {"coach", "admin"})
+    if payload.category not in ("defense", "offense", "inbound"):
+        raise HTTPException(status_code=400, detail="categorie invalide")
+    if await db.plays.find_one({"name": payload.name}):
+        raise HTTPException(status_code=409, detail="Ce systeme existe deja")
+
+    doc = payload.dict()
+    doc["created_at"] = datetime.utcnow()
+    doc["updated_at"] = datetime.utcnow()
+    result = await db.plays.insert_one(doc)
+    return {"play": clean_mongo({**doc, "_id": result.inserted_id})}
+
+
+@api_router.put("/plays/{play_id}")
+async def update_play(
+    play_id: str,
+    payload: PlayCreateRequest,
+    principal: dict = Depends(get_current_principal),
+):
+    require_role(principal, {"coach", "admin"})
+    try:
+        oid = ObjectId(play_id)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail="play_id invalide") from e
+
+    updates = payload.dict()
+    updates["updated_at"] = datetime.utcnow()
+    result = await db.plays.update_one({"_id": oid}, {"$set": updates})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Jeu introuvable")
+    play = await db.plays.find_one({"_id": oid})
+    return {"play": clean_mongo(play)}
+
+
+@api_router.delete("/plays/{play_id}")
+async def delete_play(
+    play_id: str,
+    principal: dict = Depends(get_current_principal),
+):
+    require_role(principal, {"coach", "admin"})
+    try:
+        oid = ObjectId(play_id)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail="play_id invalide") from e
+    result = await db.plays.delete_one({"_id": oid})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Jeu introuvable")
+    await db.questions.delete_many({"play_id": oid})
+    return {"deleted": True}
+
+
+@api_router.post("/questions")
+async def create_question(
+    payload: QuestionCreateRequest,
+    principal: dict = Depends(get_current_principal),
+):
+    require_role(principal, {"coach", "admin"})
+    if payload.level not in (1, 2, 3):
+        raise HTTPException(status_code=400, detail="level doit etre 1, 2 ou 3")
+    if payload.type not in ("mcq", "true_false"):
+        raise HTTPException(status_code=400, detail="type invalide")
+    try:
+        play_oid = ObjectId(payload.play_id)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail="play_id invalide") from e
+
+    play = await db.plays.find_one({"_id": play_oid})
+    if not play:
+        raise HTTPException(status_code=404, detail="Jeu introuvable")
+    doc = payload.dict()
+    doc["play_id"] = play_oid
+    doc["play_name"] = play["name"]
+    doc["play_category"] = play["category"]
+    doc["created_at"] = datetime.utcnow()
+    result = await db.questions.insert_one(doc)
+    return {
+        "question": {
+            "_id": oid_str(result.inserted_id),
+            "level": payload.level,
+            "type": payload.type,
+            "play_id": payload.play_id,
+            "play_name": play["name"],
+            "play_category": play["category"],
+            "prompt": payload.prompt,
+            "choices": payload.choices,
+            "explanation": payload.explanation,
+        }
+    }
 
 # -----------------------------
 # Quiz endpoints (Phase B)
@@ -851,10 +1131,15 @@ async def seed_if_needed():
 
 app.include_router(api_router)
 
+cors_origins = [
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "*").split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=["*"],
+    allow_origins=cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )

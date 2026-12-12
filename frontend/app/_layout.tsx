@@ -5,6 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 
 import { queryClient } from "../src/lib/queryClient";
 import { colors } from "../src/theme/colors";
+import { AuthProvider } from "../src/features/auth/AuthProvider";
 
 type TabBarIconProps = { color: string; size: number };
 
@@ -23,8 +24,9 @@ const progressIcon = ({ color, size }: TabBarIconProps) => (
 
 export default function RootLayout() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <Tabs
+    <AuthProvider>
+      <QueryClientProvider client={queryClient}>
+        <Tabs
         screenOptions={{
           headerStyle: { backgroundColor: colors.bg },
           headerTitleStyle: { color: colors.text },
@@ -40,7 +42,14 @@ export default function RootLayout() {
           name="progress/index"
           options={{ title: "Progression", tabBarIcon: progressIcon }}
         />
-      </Tabs>
-    </QueryClientProvider>
+        <Tabs.Screen
+          name="account"
+          options={{ title: "Compte", tabBarIcon: ({ color, size }) => (
+            <Ionicons name="person-circle" color={color} size={size} />
+          ) }}
+        />
+        </Tabs>
+      </QueryClientProvider>
+    </AuthProvider>
   );
 }

@@ -13,13 +13,14 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { Screen } from "../../src/components/Screen";
 import { colors } from "../../src/theme/colors";
-import { getOrCreateUserId } from "../../src/lib/userId";
 import { submitAttempt } from "../../src/features/quiz/api";
 import { useQuizStore } from "../../src/features/quiz/store";
 import type { AnswerIn } from "../../src/features/quiz/types";
+import { useAuth } from "../../src/features/auth/AuthProvider";
 
 export default function QuizFinish() {
   const router = useRouter();
+  const { user } = useAuth();
   const { level, category, questions, answers, startedAtMs, result, finish, reset } = useQuizStore();
   const [loading, setLoading] = useState(false);
 
@@ -45,7 +46,8 @@ export default function QuizFinish() {
 
     setLoading(true);
     try {
-      const userId = await getOrCreateUserId();
+      if (!user) throw new Error("Connecte-toi avant d'envoyer le quiz");
+      const userId = user._id;
       const question_ids = questions.map((q) => q._id);
       const payloadAnswers: AnswerIn[] = question_ids.map((qid) => ({
         question_id: qid,
