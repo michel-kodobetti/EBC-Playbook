@@ -14,7 +14,7 @@ export function Screen({
       <StatusBar
         barStyle={Platform.OS === "ios" ? "light-content" : "light-content"}
       />
-      {children}
+      {Platform.OS === "web" ? <SafeAreaView style={styles.webContent}>{children}</SafeAreaView> : children}
     </SafeAreaView>
   );
 }
@@ -23,5 +23,11 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.bg,
+  },
+  webContent: {
+    flex: 1,
+    width: "100%",
+    maxWidth: 1100,
+    alignSelf: "center",
   },
 });

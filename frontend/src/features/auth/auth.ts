@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { BACKEND_URL } from "../../lib/api";
+import { IS_DEMO } from "../demo/mode";
 
 export type AuthUser = {
   _id: string;
@@ -43,6 +44,7 @@ export async function clearSession() {
 }
 
 async function authRequest(path: string, body: Record<string, unknown>) {
+  if (IS_DEMO) throw new Error("Les comptes ne sont pas disponibles dans la démo");
   const res = await fetch(`${BACKEND_URL}/api/auth/${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

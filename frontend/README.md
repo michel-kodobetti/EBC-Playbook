@@ -1,13 +1,12 @@
-# Frontend mobile
+# Interface web
 
-Application Expo pour iPhone, Android et web.
+Application React Native Web avec Expo Router, accessible sur ordinateur et téléphone.
 
-## Demarrer
+## Démarrer
 
 ```powershell
 npm install
-copy .env.example .env.local
-npm run start
+npm run web
 ```
 
-Voir la documentation complete dans `../docs/`.
+Créer d'abord `.env.local` avec `EXPO_PUBLIC_BACKEND_URL=http://127.0.0.1:8000` et démarrer l'API. Voir [le guide d'installation](../docs/getting-started.md).

@@ -16,6 +16,7 @@ import { colors } from "../../src/theme/colors";
 import { generateQuiz } from "../../src/features/quiz/api";
 import { useQuizStore } from "../../src/features/quiz/store";
 import type { QuizCategory } from "../../src/features/quiz/types";
+import { IS_DEMO } from "../../src/features/demo/mode";
 
 function LevelCard({
   level,
@@ -112,7 +113,9 @@ export default function QuizIndex() {
     <Screen>
       <SectionHeader
         title="Quiz"
-        subtitle="Choisis ton niveau, puis lance un quiz mix (mélangé) OU un quiz par thème (Défense/Attaque/Remises)."
+        subtitle={IS_DEMO
+          ? "Découvre des questions fictives en mode mix ou par thème."
+          : "Choisis ton niveau, puis lance un quiz mix (mélangé) OU un quiz par thème (Défense/Attaque/Remises)."}
       />
 
       <ScrollView
@@ -138,7 +141,7 @@ export default function QuizIndex() {
             <View style={styles.modeRow}>
               <ModeButton
                 title="Mix"
-                subtitle="10 questions"
+                subtitle={IS_DEMO ? "9 questions" : "10 questions"}
                 onPress={() => startQuiz(1)}
                 loading={loadingModeKey === "1-mix"}
                 variant="normal"
@@ -146,7 +149,7 @@ export default function QuizIndex() {
               />
               <ModeButton
                 title="Défense"
-                subtitle="N1"
+                subtitle={IS_DEMO ? "3 questions" : "N1"}
                 onPress={() => startQuiz(1, "defense")}
                 loading={loadingModeKey === "1-defense"}
                 variant="normal"
@@ -154,7 +157,7 @@ export default function QuizIndex() {
               />
               <ModeButton
                 title="Attaque"
-                subtitle="N1"
+                subtitle={IS_DEMO ? "3 questions" : "N1"}
                 onPress={() => startQuiz(1, "offense")}
                 loading={loadingModeKey === "1-offense"}
                 variant="normal"
@@ -162,7 +165,7 @@ export default function QuizIndex() {
               />
               <ModeButton
                 title="Remises"
-                subtitle="N1"
+                subtitle={IS_DEMO ? "3 questions" : "N1"}
                 onPress={() => startQuiz(1, "inbound")}
                 loading={loadingModeKey === "1-inbound"}
                 variant="normal"
@@ -172,6 +175,8 @@ export default function QuizIndex() {
           ) : null}
         </View>
 
+        {!IS_DEMO ? (
+        <>
         <View style={styles.levelBlock}>
           <LevelCard
             level={2}
@@ -270,6 +275,8 @@ export default function QuizIndex() {
             Astuce: sélectionne un niveau, puis choisis ton mode. Pour les badges “Boss Défense/Attaque/Remises”, réussis 2 quiz Boss sur le même thème.
           </Text>
         </View>
+        </>
+        ) : null}
       </ScrollView>
     </Screen>
   );

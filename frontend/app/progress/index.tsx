@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { Redirect } from "expo-router";
 
 import { Screen } from "../../src/components/Screen";
 import { SectionHeader } from "../../src/components/SectionHeader";
@@ -18,6 +19,7 @@ import { getQuizAttempts } from "../../src/features/progress/history";
 import type { QuizAttempt } from "../../src/features/progress/history";
 import type { ProgressOverview } from "../../src/features/progress/api";
 import { useAuth } from "../../src/features/auth/AuthProvider";
+import { IS_DEMO } from "../../src/features/demo/mode";
 
 function formatSec(sec: number) {
   const s = Math.round(sec);
@@ -83,13 +85,15 @@ export default function ProgressIndex() {
   const badgeList = (overview?.badges || []) as string[];
 
   const levelStats = useMemo(() => {
-    const by = overview?.stats?.by_level || {};
+    const by = overview?.stats?.by_level;
     return {
-      l1: by["1"],
-      l2: by["2"],
-      l3: by["3"],
+      l1: by?.["1"],
+      l2: by?.["2"],
+      l3: by?.["3"],
     };
   }, [overview]);
+
+  if (IS_DEMO) return <Redirect href="/learn" />;
 
   return (
     <Screen>

@@ -8,6 +8,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "build:demo": "node scripts/build-demo.cjs",
+    "test:demo": "node --experimental-strip-types --test tests/demo.test.cjs",
     "lint": "expo lint"
   },
   "dependencies": {

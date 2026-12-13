@@ -2,21 +2,19 @@
 
 ## Backend
 
-```powershell
-cd backend
-python -m pytest ..\backend_test.py
-python -m pytest ..\deployment_readiness_test.py
-```
-
-Les scripts actuels vérifient les niveaux, thèmes, soumissions, erreurs, progression et parcours.
+Les scripts `backend_test.py` et `deployment_readiness_test.py` sont des scripts d'intégration historiques : ils dépendent respectivement d'un chemin absolu `/app/frontend/.env` et d'une URL distante codée en dur. Ne pas les lancer contre un service partagé sans avoir d'abord configuré un environnement de test isolé.
 
 ## Frontend
 
 ```powershell
 cd frontend
+npm run test:demo
 npm run lint
 npx tsc --noEmit
+npm run build:demo
 ```
+
+Les tests de la démo nécessitent Node.js 22. Le build de démo ignore les fichiers `.env` et n'appelle pas l'API.
 
 ## Validation manuelle minimale
 
@@ -29,5 +27,4 @@ npx tsc --noEmit
 - Correction question par question.
 - Soumission complète.
 - Affichage du résultat, des badges et de l’historique.
-- Mode hors ligne avec tentative mise en attente.
-- Reconnexion et synchronisation de la tentative.
+- Tester également avec une largeur de fenêtre de téléphone.

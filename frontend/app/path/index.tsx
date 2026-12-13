@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 
 import { Screen } from "../../src/components/Screen";
 import { SectionHeader } from "../../src/components/SectionHeader";
@@ -19,6 +19,7 @@ import { generateQuiz } from "../../src/features/quiz/api";
 import { useQuizStore } from "../../src/features/quiz/store";
 import type { LearningPathResponse, LearningStep } from "../../src/features/path/api";
 import { useAuth } from "../../src/features/auth/AuthProvider";
+import { IS_DEMO } from "../../src/features/demo/mode";
 
 function catLabel(cat?: string) {
   if (cat === "defense") return "Défense";
@@ -60,6 +61,8 @@ export default function PathIndex() {
   }, [user]);
 
   const steps = useMemo(() => data?.next_steps || [], [data]);
+
+  if (IS_DEMO) return <Redirect href="/learn" />;
 
   return (
     <Screen>

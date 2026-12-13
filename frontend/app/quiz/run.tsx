@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,6 +15,8 @@ import { colors } from "../../src/theme/colors";
 import { useQuizStore } from "../../src/features/quiz/store";
 import type { AnswerValue, QuestionPublic } from "../../src/features/quiz/types";
 import { revealQuestion } from "../../src/features/quiz/reveal";
+import { showAlert } from "../../src/lib/alert";
+import { IS_DEMO } from "../../src/features/demo/mode";
 
 function ChoiceButton({
   label,
@@ -73,10 +74,21 @@ export default function QuizRun() {
 
   // Reset reveal UI when question changes
   React.useEffect(() => {
+    let active = true;
     setRevealError(null);
     setRevealAnswer(null);
     setRevealExplanation(null);
     setRevealLoading(false);
+    if (IS_DEMO && qid && useQuizStore.getState().revealed[qid]) {
+      revealQuestion(qid).then((response) => {
+        if (!active) return;
+        setRevealAnswer(response.correct_answer);
+        setRevealExplanation(response.explanation || null);
+      }).catch((error: unknown) => {
+        if (active) setRevealError(error instanceof Error ? error.message : String(error));
+      });
+    }
+    return () => { active = false; };
   }, [qid]);
 
   const progressLabel = useMemo(() => {
@@ -238,10 +250,9 @@ export default function QuizRun() {
               style={styles.navBtn}
               onPress={() => {
                 if (!revealed[q._id]) {
-                  Alert.alert(
+                  showAlert(
                     "Attends",
-                    "Regarde la correction avant de passer à la question suivante.",
-                    [{ text: "OK" }]
+                    "Regarde la correction avant de passer à la question suivante."
                   );
                   return;
                 }

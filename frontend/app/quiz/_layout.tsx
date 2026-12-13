@@ -10,6 +10,8 @@ export default function QuizLayout() {
         headerTitleStyle: { color: colors.text },
         headerTintColor: colors.text,
       }}
-    />
+    >
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+    </Stack>
   );
 }

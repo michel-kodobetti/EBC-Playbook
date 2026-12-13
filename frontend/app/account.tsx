@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,11 +8,14 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { Redirect } from "expo-router";
 
 import { Screen } from "../src/components/Screen";
 import { colors } from "../src/theme/colors";
 import { useAuth } from "../src/features/auth/AuthProvider";
 import { login, register } from "../src/features/auth/auth";
+import { showAlert } from "../src/lib/alert";
+import { IS_DEMO } from "../src/features/demo/mode";
 
 export default function AccountScreen() {
   const { session, user, setSession, signOut } = useAuth();
@@ -24,6 +26,8 @@ export default function AccountScreen() {
   const [teamCode, setTeamCode] = useState("");
   const [role, setRole] = useState<"player" | "coach">("player");
   const [loading, setLoading] = useState(false);
+
+  if (IS_DEMO) return <Redirect href="/learn" />;
 
   if (session && user) {
     return (
@@ -59,8 +63,8 @@ export default function AccountScreen() {
               team_code: teamCode || undefined,
             });
       await setSession(next);
-    } catch (error: any) {
-      Alert.alert("Erreur", error?.message || "Connexion impossible");
+    } catch (error: unknown) {
+      showAlert("Erreur", error instanceof Error ? error.message : "Connexion impossible");
     } finally {
       setLoading(false);
     }

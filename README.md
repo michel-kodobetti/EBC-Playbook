@@ -1,22 +1,27 @@
 # EBC Playbook
 
-Application mobile iPhone/Android pour apprendre un plan de jeu de basket avec des fiches, des quiz, des parcours adaptés et une progression ludique.
+Application web responsive pour apprendre un plan de jeu de basket avec des fiches, des quiz, des parcours et une progression. Elle est utilisable depuis un navigateur sur ordinateur ou téléphone.
 
 ## Stack
 
 - Expo / React Native / Expo Router
 - FastAPI
 - MongoDB
-- Firebase Auth ready
 - GitHub Actions
 
-## Demarrage rapide
+## Démarrage rapide
 
 Lire [docs/getting-started.md](docs/getting-started.md).
 
+## Démo web
+
+Une démo autonome avec fiches et quiz fictifs est prévue pour GitHub Pages à l'adresse `https://michel-kodobetti.github.io/EBC-Playbook/`. Elle n'utilise ni API, ni compte, ni données de joueurs. Les étapes de publication sont décrites dans [docs/deployment.md](docs/deployment.md).
+
 ## Documentation développeur
 
-La documentation complete est dans [docs/README.md](docs/README.md).
+La documentation est dans [docs/README.md](docs/README.md).
+
+En dehors de la démo, l'interface web nécessite l'API FastAPI et MongoDB. La version connectée n'est pas prête à être exposée publiquement : l'authentification et l'autorisation doivent être sécurisées avant toute utilisation par des joueurs.
 
 ## Skills repository
 

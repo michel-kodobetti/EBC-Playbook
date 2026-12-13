@@ -1,5 +1,7 @@
 import { BACKEND_URL } from "../../lib/api";
 import type { QuestionType } from "./types";
+import { IS_DEMO } from "../demo/mode";
+import { revealDemoQuestion } from "../demo/data";
 
 export type RevealResponse = {
   question_id: string;
@@ -11,6 +13,7 @@ export type RevealResponse = {
 };
 
 export async function revealQuestion(questionId: string): Promise<RevealResponse> {
+  if (IS_DEMO) return revealDemoQuestion(questionId);
   const res = await fetch(`${BACKEND_URL}/api/questions/reveal`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

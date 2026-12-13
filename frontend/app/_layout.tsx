@@ -2,10 +2,12 @@ import React from "react";
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { Platform, Text, useWindowDimensions, View } from "react-native";
 
 import { queryClient } from "../src/lib/queryClient";
 import { colors } from "../src/theme/colors";
 import { AuthProvider } from "../src/features/auth/AuthProvider";
+import { IS_DEMO } from "../src/features/demo/mode";
 
 type TabBarIconProps = { color: string; size: number };
 
@@ -23,32 +25,51 @@ const progressIcon = ({ color, size }: TabBarIconProps) => (
 );
 
 export default function RootLayout() {
+  const { width } = useWindowDimensions();
+  const desktopWeb = Platform.OS === "web" && width >= 768;
+
   return (
     <AuthProvider>
       <QueryClientProvider client={queryClient}>
+        <View style={{ flex: 1 }}>
+          {IS_DEMO ? (
+            <View style={{ backgroundColor: colors.primary, padding: 8 }}>
+              <Text style={{ color: colors.bg, textAlign: "center", fontWeight: "700" }}>
+                Démonstration : données fictives, aucune progression enregistrée.
+              </Text>
+            </View>
+          ) : null}
         <Tabs
-        screenOptions={{
-          headerStyle: { backgroundColor: colors.bg },
-          headerTitleStyle: { color: colors.text },
-          tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border },
-          tabBarActiveTintColor: colors.primary,
-          tabBarInactiveTintColor: colors.muted,
-        }}
-      >
-        <Tabs.Screen name="learn" options={{ title: "Apprendre", tabBarIcon: learnIcon }} />
-        <Tabs.Screen name="quiz" options={{ title: "Quiz", tabBarIcon: quizIcon }} />
-        <Tabs.Screen name="path/index" options={{ title: "Parcours", tabBarIcon: pathIcon }} />
-        <Tabs.Screen
-          name="progress/index"
-          options={{ title: "Progression", tabBarIcon: progressIcon }}
-        />
-        <Tabs.Screen
-          name="account"
-          options={{ title: "Compte", tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-circle" color={color} size={size} />
-          ) }}
-        />
+          screenOptions={{
+            headerStyle: { backgroundColor: colors.bg },
+            headerTitleStyle: { color: colors.text },
+            tabBarPosition: desktopWeb ? "left" : "bottom",
+            tabBarLabelPosition: desktopWeb ? "beside-icon" : "below-icon",
+            tabBarStyle: {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              ...(desktopWeb ? { width: 220 } : {}),
+            },
+            tabBarActiveTintColor: colors.primary,
+            tabBarInactiveTintColor: colors.muted,
+          }}
+        >
+          <Tabs.Screen name="index" options={{ href: null }} />
+          <Tabs.Screen name="learn" options={{ title: "Apprendre", tabBarIcon: learnIcon, headerShown: false }} />
+          <Tabs.Screen name="quiz" options={{ title: "Quiz", tabBarIcon: quizIcon, headerShown: false }} />
+          <Tabs.Screen name="path/index" options={{ title: "Parcours", tabBarIcon: pathIcon, href: IS_DEMO ? null : undefined }} />
+          <Tabs.Screen
+            name="progress/index"
+            options={{ title: "Progression", tabBarIcon: progressIcon, href: IS_DEMO ? null : undefined }}
+          />
+          <Tabs.Screen
+            name="account"
+            options={{ title: "Compte", href: IS_DEMO ? null : undefined, tabBarIcon: ({ color, size }) => (
+              <Ionicons name="person-circle" color={color} size={size} />
+            ) }}
+          />
         </Tabs>
+        </View>
       </QueryClientProvider>
     </AuthProvider>
   );

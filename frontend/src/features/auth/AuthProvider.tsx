@@ -9,6 +9,7 @@ import {
   saveSession,
 } from "./auth";
 import { flushPendingAttempts } from "../quiz/offline";
+import { IS_DEMO } from "../demo/mode";
 
 type AuthContextValue = {
   session: AuthSession | null;
@@ -21,9 +22,10 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSessionState] = useState<AuthSession | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!IS_DEMO);
 
   useEffect(() => {
+    if (IS_DEMO) return;
     getStoredSession()
       .then(setSessionState)
       .finally(() => setLoading(false));

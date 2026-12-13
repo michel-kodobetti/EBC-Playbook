@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,6 +16,8 @@ import { submitAttempt } from "../../src/features/quiz/api";
 import { useQuizStore } from "../../src/features/quiz/store";
 import type { AnswerIn } from "../../src/features/quiz/types";
 import { useAuth } from "../../src/features/auth/AuthProvider";
+import { showAlert } from "../../src/lib/alert";
+import { IS_DEMO } from "../../src/features/demo/mode";
 
 export default function QuizFinish() {
   const router = useRouter();
@@ -36,18 +37,17 @@ export default function QuizFinish() {
   const submit = async () => {
     if (!level) return;
     if (answeredCount < questions.length) {
-      Alert.alert(
+      showAlert(
         "Pas fini",
-        `Il te manque ${questions.length - answeredCount} réponse(s).`,
-        [{ text: "OK" }]
+        `Il te manque ${questions.length - answeredCount} réponse(s).`
       );
       return;
     }
 
     setLoading(true);
     try {
-      if (!user) throw new Error("Connecte-toi avant d'envoyer le quiz");
-      const userId = user._id;
+      if (!IS_DEMO && !user) throw new Error("Connecte-toi avant d'envoyer le quiz");
+      const userId = user?._id ?? "demo";
       const question_ids = questions.map((q) => q._id);
       const payloadAnswers: AnswerIn[] = question_ids.map((qid) => ({
         question_id: qid,
@@ -64,8 +64,8 @@ export default function QuizFinish() {
       });
 
       finish(res.result);
-    } catch (e: any) {
-      Alert.alert("Erreur", e?.message || String(e));
+    } catch (e: unknown) {
+      showAlert("Erreur", e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
@@ -94,7 +94,7 @@ export default function QuizFinish() {
               ) : (
                 <View style={styles.loadingRow}>
                   <Ionicons name="paper-plane" size={18} color={colors.bg} />
-                  <Text style={styles.primaryText}>Envoyer et voir le score</Text>
+                  <Text style={styles.primaryText}>{IS_DEMO ? "Voir le score" : "Envoyer et voir le score"}</Text>
                 </View>
               )}
             </Pressable>
@@ -103,8 +103,12 @@ export default function QuizFinish() {
               <Text style={styles.score}>
                 {result.score} / {result.total}
               </Text>
-              <Text style={styles.sub}>Série: {result.streak}</Text>
-              {result.new_badges?.length ? (
+              {IS_DEMO ? (
+                <Text style={styles.muted}>Résultat non enregistré : ceci est une démonstration.</Text>
+              ) : (
+                <Text style={styles.sub}>Série: {result.streak}</Text>
+              )}
+              {!IS_DEMO && result.new_badges?.length ? (
                 <View style={styles.badgesRow}>
                   {result.new_badges.map((b) => (
                     <View key={b} style={styles.badgeChip}>
@@ -112,9 +116,9 @@ export default function QuizFinish() {
                     </View>
                   ))}
                 </View>
-              ) : (
+              ) : !IS_DEMO ? (
                 <Text style={styles.muted}>Pas de nouveau badge cette fois.</Text>
-              )}
+              ) : null}
 
               <Pressable
                 style={styles.secondaryBtn}

@@ -1,4 +1,6 @@
 import { apiGet, apiPost } from "../../lib/api";
+import { IS_DEMO } from "../demo/mode";
+import { generateDemoQuiz, scoreDemoQuiz } from "../demo/data";
 import type {
   GenerateQuizResponse,
   SubmitAttemptBody,
@@ -10,6 +12,7 @@ export async function generateQuiz(
   category?: string,
   mode?: "theme"
 ) {
+  if (IS_DEMO) return generateDemoQuiz(level, category);
   const qs = new URLSearchParams({ level: String(level) });
   if (category) qs.set("category", category);
   if (mode) qs.set("mode", mode);
@@ -17,6 +20,7 @@ export async function generateQuiz(
 }
 
 export async function submitAttempt(body: SubmitAttemptBody) {
+  if (IS_DEMO) return scoreDemoQuiz(body.question_ids, body.answers, body.duration_sec);
   try {
     return await apiPost<SubmitAttemptResponse>("/api/quiz-attempts", body);
   } catch (error) {

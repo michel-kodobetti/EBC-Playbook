@@ -1,5 +1,6 @@
 import Constants from "expo-constants";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { IS_DEMO } from "../features/demo/mode";
 
 function getBackendUrl(): string {
   // Prefer env, fallback to expo config extra if present.
@@ -15,7 +16,7 @@ function getBackendUrl(): string {
   return url;
 }
 
-export const BACKEND_URL = getBackendUrl();
+export const BACKEND_URL = IS_DEMO ? "" : getBackendUrl();
 
 async function getStoredToken(): Promise<string | null> {
   const key = "playbook_auth_session_v1";
@@ -37,6 +38,7 @@ async function authorizedHeaders(extra?: Record<string, string>) {
 }
 
 export async function apiGet<T>(path: string): Promise<T> {
+  if (IS_DEMO) throw new Error("L'API n'est pas disponible dans la démo");
   const res = await fetch(`${BACKEND_URL}${path}`, {
     headers: await authorizedHeaders(),
   });
@@ -48,6 +50,7 @@ export async function apiGet<T>(path: string): Promise<T> {
 }
 
 export async function apiPost<T>(path: string, body: unknown): Promise<T> {
+  if (IS_DEMO) throw new Error("L'API n'est pas disponible dans la démo");
   const res = await fetch(`${BACKEND_URL}${path}`, {
     method: "POST",
     headers: await authorizedHeaders({ "Content-Type": "application/json" }),
