@@ -2,7 +2,9 @@
 
 ## Démo GitHub Pages
 
-La démo est un site statique indépendant de l'API. Elle utilise les fiches et les questions du playbook, sans compte : les résultats, badges et parcours sont simulés dans le navigateur et ne sont ni synchronisés ni partagés entre appareils. Effacer les données du navigateur supprime cette progression. Le nombre de questions peut être inférieur à dix pour certains thèmes. Les données et réponses sont publiques : ne pas ajouter de données personnelles. Son adresse prévue est `https://michel-kodobetti.github.io/EBC-Playbook/`.
+La démo est un site statique indépendant de l'API, publié à l'adresse [EBC Playbook](https://michel-kodobetti.github.io/EBC-Playbook/). Elle utilise les fiches et les questions du playbook, sans compte : les résultats, badges et parcours sont calculés et enregistrés dans le navigateur et ne sont ni synchronisés ni partagés entre appareils. Ils persistent normalement après fermeture de la page dans le même navigateur, mais l'effacement des données du site les supprime ; la navigation privée peut également les supprimer. La mémoire des questions déjà posées est, elle, limitée à l'onglet. Le nombre de questions peut être inférieur à dix pour certains thèmes. Les données et réponses sont publiques : ne pas ajouter de données personnelles.
+
+Les joueurs n'ont besoin que d'un navigateur et d'une connexion pour accéder à la démo ; ils n'ont pas à installer Node.js ou MongoDB. Node.js sert à construire et tester le frontend, y compris dans GitHub Actions. MongoDB sert à la version connectée, pas à la démo.
 
 Les données de la démo sont générées depuis les fichiers `backend/src/seed_data.py`, `seed_questions.py` et `seed_questions_extra.py`. Après toute modification de ces fichiers, exécuter `python frontend/scripts/generate-demo-data.py` depuis la racine et inclure le fichier TypeScript généré. Le workflow vérifie qu'il est à jour.
 

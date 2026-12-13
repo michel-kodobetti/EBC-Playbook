@@ -16,15 +16,15 @@ npm run build:demo
 
 Les tests de la démo nécessitent Node.js 22. Le build de démo ignore les fichiers `.env` et n'appelle pas l'API.
 
-## Validation manuelle minimale
+## Validation manuelle du MVP publié
 
-- Création de compte joueur.
-- Création de compte coach.
-- Recherche et filtrage des fiches.
-- Ouverture d’une fiche et d’une vidéo.
-- Génération d’un quiz mix.
-- Génération d’un quiz par thème.
-- Correction question par question.
-- Soumission complète.
-- Affichage du résultat, des badges et de l’historique.
-- Tester également avec une largeur de fenêtre de téléphone.
+- Sur ordinateur et téléphone, ouvrir la démo, rechercher et filtrer les fiches, puis ouvrir une fiche et son schéma.
+- Terminer un quiz mixte et un quiz par thème : vérifier les schémas, le passage à la question suivante et le récapitulatif des corrections à la fin.
+- Vérifier l'absence de doublons dans un quiz et entre quiz de même niveau durant l'onglet, sauf après épuisement des questions disponibles.
+- Vérifier le résultat et la progression, fermer puis rouvrir la page dans le même navigateur : la progression doit rester disponible.
+- Vérifier que la progression n'est pas partagée avec un autre navigateur ou appareil ; la mémoire des questions vues repart à la fermeture de l'onglet.
+- Tester la lisibilité et la navigation à une largeur de téléphone.
+
+## Version connectée
+
+Tester séparément les comptes, les autorisations, les tentatives et la synchronisation dans un environnement isolé. Le backend actuel n'est pas prêt à être publié auprès des joueurs ; voir [Sécurité](security.md).

@@ -19,6 +19,9 @@ Use this skill for backend routes and MongoDB persistence.
 - Protect coach/admin mutations with `get_current_principal`.
 - Use projections on potentially large collections.
 - Use startup seeding only for initial or missing seed data.
+- For future shared progress and rankings, bind attempts to the authenticated player and check read access server-side.
+- Calculate scores server-side and treat client-supplied duration as untrusted; agree on ranking and timing rules before implementing them.
+- Do not expose the current connected backend publicly until authentication and authorization have been secured.
 
 ## Example
 
