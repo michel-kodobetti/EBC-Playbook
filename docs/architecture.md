@@ -19,6 +19,7 @@ MongoDB (users, teams, plays, questions, attempts)
 - React Native Web affiche les composants dans le navigateur.
 - TanStack Query charge les fiches et utilise un cache en mémoire.
 - Zustand conserve le quiz en cours.
+- Les questions déjà affichées sont mémorisées par niveau pendant la session : `sessionStorage` sur le web (jusqu'à fermeture de l'onglet), mémoire de l'application sur mobile. Un thème épuisé recommence ; un quiz peut être plus court s'il reste peu de questions inédites. Les corrections sont affichées à la fin.
 - AsyncStorage conserve les caches et sessions ; ce stockage n'est pas chiffré sur le web.
 - Les écrans métier sont dans `frontend/app/`.
 - Les API et modèles sont dans `frontend/src/features/`.

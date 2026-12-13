@@ -1,6 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,12 +10,16 @@ import { Stack, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
 import { Screen } from "../../src/components/Screen";
+import { PlaybookIllustration } from "../../src/components/PlaybookIllustration";
 import { colors } from "../../src/theme/colors";
 import { useQuizStore } from "../../src/features/quiz/store";
 import type { AnswerValue, QuestionPublic } from "../../src/features/quiz/types";
-import { revealQuestion } from "../../src/features/quiz/reveal";
 import { showAlert } from "../../src/lib/alert";
-import { IS_DEMO } from "../../src/features/demo/mode";
+import { getQuestionIllustration } from "../../src/features/quiz/illustrations";
+import { illustratedQuestions } from "../../src/features/quiz/illustration-map";
+import { formatPlayerNotation } from "../../src/features/playbook/player-notation";
+import { recordShownQuestion } from "../../src/features/quiz/session-logic";
+import { readQuizSession, writeQuizSession } from "../../src/features/quiz/session";
 
 function ChoiceButton({
   label,
@@ -25,7 +28,7 @@ function ChoiceButton({
 }: {
   label: string;
   onPress: () => void;
-  state: "idle" | "selected" | "correct" | "wrong";
+  state: "idle" | "selected";
 }) {
   return (
     <Pressable
@@ -33,8 +36,6 @@ function ChoiceButton({
       style={[
         styles.choice,
         state === "selected" ? styles.choiceSelected : null,
-        state === "correct" ? styles.choiceCorrect : null,
-        state === "wrong" ? styles.choiceWrong : null,
       ]}
       accessibilityRole="button"
     >
@@ -52,44 +53,29 @@ export default function QuizRun() {
   const router = useRouter();
   const {
     level,
+    category,
     questions,
     index,
     answers,
-    revealed,
     next,
     prev,
-    reveal,
     reset,
   } = useQuizStore();
-
-  const [revealLoading, setRevealLoading] = useState(false);
-  const [revealError, setRevealError] = useState<string | null>(null);
-  const [revealAnswer, setRevealAnswer] = useState<AnswerValue | null>(null);
-  const [revealExplanation, setRevealExplanation] = useState<string | null>(null);
+  const [sessionError, setSessionError] = useState<string | null>(null);
 
   const q = questions[index];
+  const illustration = q ? getQuestionIllustration(q.prompt, q.play_name) : undefined;
   const qid = q?._id;
   const userValue = qid ? answers[qid] : undefined;
-  const isRevealed = qid ? !!revealed[qid] : false;
-
-  // Reset reveal UI when question changes
-  React.useEffect(() => {
-    let active = true;
-    setRevealError(null);
-    setRevealAnswer(null);
-    setRevealExplanation(null);
-    setRevealLoading(false);
-    if (IS_DEMO && qid && useQuizStore.getState().revealed[qid]) {
-      revealQuestion(qid).then((response) => {
-        if (!active) return;
-        setRevealAnswer(response.correct_answer);
-        setRevealExplanation(response.explanation || null);
-      }).catch((error: unknown) => {
-        if (active) setRevealError(error instanceof Error ? error.message : String(error));
-      });
+  useEffect(() => {
+    if (!level || !q) return;
+    try {
+      writeQuizSession(recordShownQuestion(readQuizSession(), level, q, category));
+      setSessionError(null);
+    } catch (error: unknown) {
+      setSessionError(error instanceof Error ? error.message : String(error));
     }
-    return () => { active = false; };
-  }, [qid]);
+  }, [category, level, q]);
 
   const progressLabel = useMemo(() => {
     if (!questions.length) return "";
@@ -143,7 +129,24 @@ export default function QuizRun() {
             <Text style={styles.metaText}>{q.play_name}</Text>
           </View>
 
-          <Text style={styles.prompt}>{q.prompt}</Text>
+          <Text style={styles.prompt}>{formatPlayerNotation(q.prompt)}</Text>
+
+          {sessionError ? (
+            <Text style={styles.errorText}>
+              Impossible de mémoriser les questions de cette session : {sessionError}
+            </Text>
+          ) : null}
+
+          {illustration ? (
+            <PlaybookIllustration
+              key={illustration.description}
+              illustration={illustration}
+              reference={!Object.prototype.hasOwnProperty.call(illustratedQuestions, q.prompt)}
+              note={q.prompt === "Spéciale côté: si 2 a tiré, 4 et 5 jouent le rebond offensif."
+                ? "Attention : les flèches montrent le cas où X2 ne tire pas. La question concerne le cas où X2 tire."
+                : undefined}
+            />
+          ) : null}
 
           {q.type === "true_false" ? (
             <View style={styles.choices}>
@@ -174,7 +177,7 @@ export default function QuizRun() {
                 return (
                   <ChoiceButton
                     key={c}
-                    label={`${String.fromCharCode(65 + idx)}. ${c}`}
+                    label={`${String.fromCharCode(65 + idx)}. ${formatPlayerNotation(c, true)}`}
                     onPress={() => useQuizStore.getState().answer(q._id, letter)}
                     state={selected ? "selected" : "idle"}
                   />
@@ -183,55 +186,6 @@ export default function QuizRun() {
             </View>
           )}
 
-          {!isRevealed ? (
-            <Pressable
-              style={[
-                styles.revealBtn,
-                !isAnswered(q, userValue) || revealLoading ? styles.revealBtnDisabled : null,
-              ]}
-              disabled={!isAnswered(q, userValue) || revealLoading}
-              onPress={async () => {
-                if (!isAnswered(q, userValue)) return;
-                setRevealError(null);
-                setRevealLoading(true);
-                try {
-                  const res = await revealQuestion(q._id);
-                  setRevealAnswer(res.correct_answer as AnswerValue);
-                  setRevealExplanation(res.explanation || null);
-                  reveal(q._id);
-                } catch (e: any) {
-                  setRevealError(e?.message || String(e));
-                } finally {
-                  setRevealLoading(false);
-                }
-              }}
-            >
-              {revealLoading ? (
-                <ActivityIndicator color={colors.bg} />
-              ) : (
-                <Ionicons name="eye" size={18} color={colors.bg} />
-              )}
-              <Text style={styles.revealText}>
-                {revealLoading ? "Correction…" : "Voir la correction"}
-              </Text>
-            </Pressable>
-          ) : (
-            <View style={styles.revealedBox}>
-              <Text style={styles.revealedTitle}>Correction</Text>
-
-              <Text style={styles.revealedText}>
-                Ta réponse: {typeof userValue === "boolean" ? (userValue ? "Vrai" : "Faux") : String(userValue || "-")}
-              </Text>
-              <Text style={styles.revealedText}>
-                Bonne réponse: {typeof revealAnswer === "boolean" ? (revealAnswer ? "Vrai" : "Faux") : String(revealAnswer || "-")}
-              </Text>
-
-              {revealError ? <Text style={styles.errorText}>{revealError}</Text> : null}
-              {revealExplanation ? (
-                <Text style={styles.explanation}>{revealExplanation}</Text>
-              ) : null}
-            </View>
-          )}
         </View>
         </ScrollView>
 
@@ -247,12 +201,13 @@ export default function QuizRun() {
 
           {index < questions.length - 1 ? (
             <Pressable
-              style={styles.navBtn}
+              style={[styles.navBtn, sessionError ? styles.navBtnDisabled : null]}
+              disabled={!!sessionError}
               onPress={() => {
-                if (!revealed[q._id]) {
+                if (!isAnswered(q, userValue)) {
                   showAlert(
                     "Attends",
-                    "Regarde la correction avant de passer à la question suivante."
+                    "Choisis une réponse avant de passer à la question suivante."
                   );
                   return;
                 }
@@ -264,7 +219,8 @@ export default function QuizRun() {
             </Pressable>
           ) : (
             <Pressable
-              style={styles.finishBtn}
+              style={[styles.finishBtn, sessionError ? styles.navBtnDisabled : null]}
+              disabled={!!sessionError}
               onPress={() => router.push("/quiz/finish")}
             >
               <Text style={styles.finishText}>Terminer</Text>
@@ -351,64 +307,11 @@ const styles = StyleSheet.create({
   choiceSelected: {
     borderColor: colors.primary,
   },
-  choiceCorrect: {
-    borderColor: colors.primary2,
-  },
-  choiceWrong: {
-    borderColor: colors.danger,
-  },
   choiceText: {
     color: colors.text,
     fontWeight: "800",
     fontSize: 15,
     lineHeight: 20,
-  },
-  revealBtn: {
-    marginTop: 6,
-    backgroundColor: colors.primary,
-    minHeight: 48,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-  },
-  revealBtnDisabled: {
-    opacity: 0.5,
-  },
-  revealText: {
-    color: colors.bg,
-    fontWeight: "900",
-    fontSize: 15,
-  },
-  revealedBox: {
-    marginTop: 6,
-    backgroundColor: "rgba(79,125,255,0.10)",
-    borderColor: "rgba(79,125,255,0.35)",
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 14,
-    gap: 8,
-  },
-  revealedTitle: {
-    color: colors.text,
-    fontWeight: "900",
-    fontSize: 14,
-  },
-  revealedText: {
-    color: colors.muted,
-    fontSize: 13,
-  },
-  revealedHint: {
-    color: colors.muted,
-    fontSize: 12,
-  },
-  explanation: {
-    color: colors.text,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: "700",
   },
   errorText: {
     color: colors.danger,

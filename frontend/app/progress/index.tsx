@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Redirect } from "expo-router";
+import { useIsFocused } from "@react-navigation/native";
 
 import { Screen } from "../../src/components/Screen";
 import { SectionHeader } from "../../src/components/SectionHeader";
@@ -49,6 +49,7 @@ function StatCard({
 
 export default function ProgressIndex() {
   const { user } = useAuth();
+  const isFocused = useIsFocused();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,14 +57,14 @@ export default function ProgressIndex() {
   const [overview, setOverview] = useState<ProgressOverview | null>(null);
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
 
-  const load = async (mode: "init" | "refresh") => {
+  const load = useCallback(async (mode: "init" | "refresh") => {
     if (mode === "refresh") setRefreshing(true);
     else setLoading(true);
 
     setError(null);
     try {
-      if (!user) throw new Error("Connecte-toi pour voir ta progression");
-      const uid = user._id;
+      if (!IS_DEMO && !user) throw new Error("Connecte-toi pour voir ta progression");
+      const uid = user?._id ?? "demo";
       const [ov, at] = await Promise.all([
         getProgressOverview(uid),
         getQuizAttempts(uid, 30),
@@ -76,11 +77,11 @@ export default function ProgressIndex() {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [user]);
 
   useEffect(() => {
-    load("init");
-  }, [user]);
+    if (isFocused) load("init");
+  }, [load, isFocused]);
 
   const badgeList = (overview?.badges || []) as string[];
 
@@ -92,8 +93,6 @@ export default function ProgressIndex() {
       l3: by?.["3"],
     };
   }, [overview]);
-
-  if (IS_DEMO) return <Redirect href="/learn" />;
 
   return (
     <Screen>
@@ -158,7 +157,7 @@ export default function ProgressIndex() {
             <StatCard
               icon="medal"
               label="Best score"
-              value={String(overview?.stats?.best_score ?? 0) + "/10"}
+              value={String(Math.round((overview?.stats?.best_score ?? 0) * 10) / 10) + "/10"}
             />
           </View>
 
@@ -211,7 +210,7 @@ export default function ProgressIndex() {
                   <View key={a._id} style={styles.historyItem}>
                     <View style={styles.historyTop}>
                       <Text style={styles.historyTitle}>Niveau {a.level}</Text>
-                      <Text style={styles.historyScore}>{a.score}/10</Text>
+                      <Text style={styles.historyScore}>{a.score}/{a.question_ids.length}</Text>
                     </View>
                     <Text style={styles.historyMeta}>
                       Temps: {formatSec(a.duration_sec)} · Série: {a.streak_after}

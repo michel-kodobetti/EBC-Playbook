@@ -114,7 +114,7 @@ export default function QuizIndex() {
       <SectionHeader
         title="Quiz"
         subtitle={IS_DEMO
-          ? "Découvre des questions fictives en mode mix ou par thème."
+          ? "Entraîne-toi avec les questions du playbook, en mix ou par thème."
           : "Choisis ton niveau, puis lance un quiz mix (mélangé) OU un quiz par thème (Défense/Attaque/Remises)."}
       />
 
@@ -141,7 +141,7 @@ export default function QuizIndex() {
             <View style={styles.modeRow}>
               <ModeButton
                 title="Mix"
-                subtitle={IS_DEMO ? "9 questions" : "10 questions"}
+                subtitle="Jusqu'à 10 questions"
                 onPress={() => startQuiz(1)}
                 loading={loadingModeKey === "1-mix"}
                 variant="normal"
@@ -149,7 +149,7 @@ export default function QuizIndex() {
               />
               <ModeButton
                 title="Défense"
-                subtitle={IS_DEMO ? "3 questions" : "N1"}
+                subtitle={IS_DEMO ? "Jusqu'à 10 questions" : "N1"}
                 onPress={() => startQuiz(1, "defense")}
                 loading={loadingModeKey === "1-defense"}
                 variant="normal"
@@ -157,7 +157,7 @@ export default function QuizIndex() {
               />
               <ModeButton
                 title="Attaque"
-                subtitle={IS_DEMO ? "3 questions" : "N1"}
+                subtitle={IS_DEMO ? "Jusqu'à 10 questions" : "N1"}
                 onPress={() => startQuiz(1, "offense")}
                 loading={loadingModeKey === "1-offense"}
                 variant="normal"
@@ -165,7 +165,7 @@ export default function QuizIndex() {
               />
               <ModeButton
                 title="Remises"
-                subtitle={IS_DEMO ? "3 questions" : "N1"}
+                subtitle={IS_DEMO ? "Jusqu'à 10 questions" : "N1"}
                 onPress={() => startQuiz(1, "inbound")}
                 loading={loadingModeKey === "1-inbound"}
                 variant="normal"
@@ -175,8 +175,6 @@ export default function QuizIndex() {
           ) : null}
         </View>
 
-        {!IS_DEMO ? (
-        <>
         <View style={styles.levelBlock}>
           <LevelCard
             level={2}
@@ -189,7 +187,7 @@ export default function QuizIndex() {
             <View style={styles.modeRow}>
               <ModeButton
                 title="Mix"
-                subtitle="10 questions"
+                subtitle="Jusqu'à 10 questions"
                 onPress={() => startQuiz(2)}
                 loading={loadingModeKey === "2-mix"}
                 variant="normal"
@@ -197,7 +195,7 @@ export default function QuizIndex() {
               />
               <ModeButton
                 title="Défense"
-                subtitle="N2"
+                subtitle={IS_DEMO ? "Jusqu'à 10 questions" : "N2"}
                 onPress={() => startQuiz(2, "defense")}
                 loading={loadingModeKey === "2-defense"}
                 variant="normal"
@@ -205,7 +203,7 @@ export default function QuizIndex() {
               />
               <ModeButton
                 title="Attaque"
-                subtitle="N2"
+                subtitle={IS_DEMO ? "Jusqu'à 10 questions" : "N2"}
                 onPress={() => startQuiz(2, "offense")}
                 loading={loadingModeKey === "2-offense"}
                 variant="normal"
@@ -213,7 +211,7 @@ export default function QuizIndex() {
               />
               <ModeButton
                 title="Remises"
-                subtitle="N2"
+                subtitle={IS_DEMO ? "Jusqu'à 10 questions" : "N2"}
                 onPress={() => startQuiz(2, "inbound")}
                 loading={loadingModeKey === "2-inbound"}
                 variant="normal"
@@ -235,7 +233,7 @@ export default function QuizIndex() {
             <View style={styles.modeRow}>
               <ModeButton
                 title="Mix"
-                subtitle="10 questions"
+                subtitle="Jusqu'à 10 questions"
                 onPress={() => startQuiz(3)}
                 loading={loadingModeKey === "3-mix"}
                 variant="boss"
@@ -243,7 +241,7 @@ export default function QuizIndex() {
               />
               <ModeButton
                 title="Défense"
-                subtitle="Boss"
+                subtitle={IS_DEMO ? "Jusqu'à 10 questions" : "Boss"}
                 onPress={() => startQuiz(3, "defense")}
                 loading={loadingModeKey === "3-defense"}
                 variant="boss"
@@ -251,7 +249,7 @@ export default function QuizIndex() {
               />
               <ModeButton
                 title="Attaque"
-                subtitle="Boss"
+                subtitle={IS_DEMO ? "Jusqu'à 10 questions" : "Boss"}
                 onPress={() => startQuiz(3, "offense")}
                 loading={loadingModeKey === "3-offense"}
                 variant="boss"
@@ -259,7 +257,7 @@ export default function QuizIndex() {
               />
               <ModeButton
                 title="Remises"
-                subtitle="Boss"
+                subtitle={IS_DEMO ? "Jusqu'à 10 questions" : "Boss"}
                 onPress={() => startQuiz(3, "inbound")}
                 loading={loadingModeKey === "3-inbound"}
                 variant="boss"
@@ -275,8 +273,6 @@ export default function QuizIndex() {
             Astuce: sélectionne un niveau, puis choisis ton mode. Pour les badges “Boss Défense/Attaque/Remises”, réussis 2 quiz Boss sur le même thème.
           </Text>
         </View>
-        </>
-        ) : null}
       </ScrollView>
     </Screen>
   );
@@ -311,8 +307,8 @@ const styles = StyleSheet.create({
   modeBtnBoss: {
     flexBasis: "48%",
     flexGrow: 1,
-    backgroundColor: "rgba(79,125,255,0.12)",
-    borderColor: "rgba(79,125,255,0.35)",
+    backgroundColor: "rgba(245,107,60,0.12)",
+    borderColor: "rgba(245,107,60,0.35)",
     borderWidth: 1,
     borderRadius: 16,
     padding: 12,

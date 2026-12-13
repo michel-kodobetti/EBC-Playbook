@@ -5,7 +5,7 @@ import os
 import uuid
 from datetime import datetime
 from pathlib import Path
-from typing import Any, List, Optional
+from typing import Any, List, Literal, Optional
 
 from bson import ObjectId
 from dotenv import load_dotenv
@@ -306,6 +306,15 @@ class QuizPublic(BaseModel):
 
 class QuizGenerateResponse(BaseModel):
     quiz: QuizPublic
+    cycle_restarted: bool = False
+
+
+class QuizSessionGenerateRequest(BaseModel):
+    level: Literal[1, 2, 3]
+    limit: int = Field(default=10, ge=1, le=30)
+    category: Optional[Literal["defense", "offense", "inbound"]] = None
+    mode: Optional[Literal["theme", "mixed"]] = None
+    seen: List[str] = Field(default_factory=list)
 
 
 class AnswerIn(BaseModel):
@@ -527,6 +536,48 @@ async def create_question(
 # -----------------------------
 # Quiz endpoints (Phase B)
 # -----------------------------
+
+
+@api_router.post("/quizzes/generate", response_model=QuizGenerateResponse)
+async def generate_session_quiz(payload: QuizSessionGenerateRequest):
+    if payload.mode == "theme" and not payload.category:
+        raise HTTPException(status_code=400, detail="mode=theme nécessite category")
+
+    query: dict = {"level": payload.level}
+    if payload.category:
+        query["play_category"] = payload.category
+
+    async def sample(match: dict) -> list[dict]:
+        pipeline = [
+            {"$match": match},
+            {"$group": {"_id": "$prompt", "question": {"$first": "$$ROOT"}}},
+            {"$replaceRoot": {"newRoot": "$question"}},
+            {"$sample": {"size": payload.limit}},
+            {"$project": {
+                "_id": 1, "level": 1, "type": 1, "play_id": 1, "play_name": 1,
+                "play_category": 1, "prompt": 1, "choices": 1, "explanation": 1,
+            }},
+        ]
+        return await db.questions.aggregate(pipeline).to_list(length=payload.limit)
+
+    unseen_query = dict(query)
+    if payload.seen:
+        unseen_query["prompt"] = {"$nin": payload.seen}
+    docs = await sample(unseen_query)
+    restarted = not docs and bool(payload.seen)
+    if restarted:
+        docs = await sample(query)
+    if not docs:
+        raise HTTPException(status_code=400, detail="Aucune question disponible pour ce quiz")
+
+    for doc in docs:
+        doc["_id"] = oid_str(doc.get("_id"))
+        if isinstance(doc.get("play_id"), ObjectId):
+            doc["play_id"] = oid_str(doc["play_id"])
+    return {
+        "quiz": {"level": payload.level, "questions": docs},
+        "cycle_restarted": restarted,
+    }
 
 
 @api_router.get("/quizzes/generate", response_model=QuizGenerateResponse)

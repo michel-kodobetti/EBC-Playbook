@@ -8,12 +8,10 @@ export type QuizState = {
   questions: QuestionPublic[];
   index: number;
   answers: Record<string, AnswerValue>;
-  revealed: Record<string, boolean>; // question_id -> revealed
   result: SubmitAttemptResponse["result"] | null;
 
   start: (level: 1 | 2 | 3, questions: QuestionPublic[], category?: QuizState["category"]) => void;
   answer: (questionId: string, value: AnswerValue) => void;
-  reveal: (questionId: string) => void;
   next: () => void;
   prev: () => void;
   finish: (result: SubmitAttemptResponse["result"]) => void;
@@ -27,7 +25,6 @@ export const useQuizStore = create<QuizState>((set, get) => ({
   questions: [],
   index: 0,
   answers: {},
-  revealed: {},
   result: null,
 
   start: (level, questions, category) =>
@@ -37,16 +34,12 @@ export const useQuizStore = create<QuizState>((set, get) => ({
       questions,
       index: 0,
       answers: {},
-      revealed: {},
       startedAtMs: Date.now(),
       result: null,
     }),
 
   answer: (questionId, value) =>
     set((s) => ({ answers: { ...s.answers, [questionId]: value } })),
-
-  reveal: (questionId) =>
-    set((s) => ({ revealed: { ...s.revealed, [questionId]: true } })),
 
   next: () => {
     const s = get();
@@ -70,7 +63,6 @@ export const useQuizStore = create<QuizState>((set, get) => ({
       questions: [],
       index: 0,
       answers: {},
-      revealed: {},
       result: null,
     }),
 }));

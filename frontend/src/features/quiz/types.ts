@@ -17,7 +17,7 @@ export type QuizPublic = {
   questions: QuestionPublic[];
 };
 
-export type GenerateQuizResponse = { quiz: QuizPublic };
+export type GenerateQuizResponse = { quiz: QuizPublic; cycle_restarted?: boolean };
 
 export type AnswerValue = string | boolean;
 

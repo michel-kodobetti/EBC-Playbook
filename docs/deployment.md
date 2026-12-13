@@ -2,7 +2,13 @@
 
 ## Démo GitHub Pages
 
-La démo est un site statique indépendant de l'API : ses fiches et quiz sont fictifs, les comptes et la progression sont désactivés et les résultats ne sont pas enregistrés. Son adresse prévue est `https://michel-kodobetti.github.io/EBC-Playbook/`. Le site sera public ; ne pas ajouter de données personnelles à la démo.
+La démo est un site statique indépendant de l'API. Elle utilise les fiches et les questions du playbook, sans compte : les résultats, badges et parcours sont simulés dans le navigateur et ne sont ni synchronisés ni partagés entre appareils. Effacer les données du navigateur supprime cette progression. Le nombre de questions peut être inférieur à dix pour certains thèmes. Les données et réponses sont publiques : ne pas ajouter de données personnelles. Son adresse prévue est `https://michel-kodobetti.github.io/EBC-Playbook/`.
+
+Les données de la démo sont générées depuis les fichiers `backend/src/seed_data.py`, `seed_questions.py` et `seed_questions_extra.py`. Après toute modification de ces fichiers, exécuter `python frontend/scripts/generate-demo-data.py` depuis la racine et inclure le fichier TypeScript généré. Le workflow vérifie qu'il est à jour.
+
+Chaque fiche et chaque question du playbook fourni présente un schéma extrait du PDF : lorsqu'aucun schéma précis n'est associé à une question, celui de son système sert de référence. Les associations sont définies dans `frontend/src/features/quiz/illustration-map.ts`. Les images peuvent être régénérées avec PyMuPDF et `python frontend/scripts/extract-playbook-illustrations.py <chemin-vers-le-PDF>`. Les schémas issus du créateur de jeux du document original ont été réalisés avec The Hoops Geek Play Creator. Vérifier les associations et les droits d'utilisation avant de changer de playbook.
+
+La notation des textes est adaptée à l'affichage dans `frontend/src/features/playbook/player-notation.ts` : nos joueurs sont X1 à X5, sans modifier les identifiants de quiz ni les données enregistrées. Les schémas offensifs d'origine utilisent parfois des chiffres seuls pour nos joueurs ; une légende l'indique. Pour un autre playbook ou des textes modifiés, revoir explicitement ces correspondances et les schémas.
 
 1. Sur GitHub, dans **Settings > Pages**, sélectionner **GitHub Actions** comme source. La disponibilité de Pages dépend de la visibilité du dépôt et du forfait GitHub.
 2. Enregistrer et pousser les changements sur la branche `main` du dépôt `michel-kodobetti/EBC-Playbook`.

@@ -1,4 +1,6 @@
 import { apiGet } from "../../lib/api";
+import { IS_DEMO } from "../demo/mode";
+import { getDemoPath } from "../demo/progress";
 
 export type LearningStep =
   | {
@@ -23,6 +25,7 @@ export type LearningPathResponse = {
 };
 
 export async function getLearningPath(userId: string) {
+  if (IS_DEMO) return getDemoPath();
   const qs = new URLSearchParams({ user_id: userId });
   return apiGet<LearningPathResponse>(`/api/learning-path?${qs.toString()}`);
 }

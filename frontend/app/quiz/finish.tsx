@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -18,12 +18,16 @@ import type { AnswerIn } from "../../src/features/quiz/types";
 import { useAuth } from "../../src/features/auth/AuthProvider";
 import { showAlert } from "../../src/lib/alert";
 import { IS_DEMO } from "../../src/features/demo/mode";
+import { formatPlayerNotation } from "../../src/features/playbook/player-notation";
 
 export default function QuizFinish() {
   const router = useRouter();
   const { user } = useAuth();
   const { level, category, questions, answers, startedAtMs, result, finish, reset } = useQuizStore();
   const [loading, setLoading] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const submitting = useRef(false);
+  const autoSubmitted = useRef(false);
 
   const answeredCount = useMemo(() => {
     return questions.filter((q) => answers[q._id] !== undefined).length;
@@ -34,8 +38,8 @@ export default function QuizFinish() {
     return Math.max(0, Math.round((Date.now() - startedAtMs) / 1000));
   }, [startedAtMs]);
 
-  const submit = async () => {
-    if (!level) return;
+  const submit = useCallback(async () => {
+    if (!level || result || submitting.current) return;
     if (answeredCount < questions.length) {
       showAlert(
         "Pas fini",
@@ -44,6 +48,8 @@ export default function QuizFinish() {
       return;
     }
 
+    submitting.current = true;
+    setSaveError(null);
     setLoading(true);
     try {
       if (!IS_DEMO && !user) throw new Error("Connecte-toi avant d'envoyer le quiz");
@@ -65,11 +71,21 @@ export default function QuizFinish() {
 
       finish(res.result);
     } catch (e: unknown) {
-      showAlert("Erreur", e instanceof Error ? e.message : String(e));
+      const message = e instanceof Error ? e.message : String(e);
+      setSaveError(message);
+      if (!IS_DEMO) showAlert("Erreur", message);
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
-  };
+  }, [answeredCount, answers, category, durationSec, finish, level, questions, result, user]);
+
+  useEffect(() => {
+    if (IS_DEMO && level && !result && answeredCount === questions.length && !autoSubmitted.current) {
+      autoSubmitted.current = true;
+      void submit();
+    }
+  }, [answeredCount, level, questions.length, result, submit]);
 
   const title = result ? "Résultats" : "Terminer";
 
@@ -85,6 +101,8 @@ export default function QuizFinish() {
           <Text style={styles.line}>Temps: {durationSec}s</Text>
 
           {!result ? (
+            <>
+            {saveError ? <Text style={styles.muted}>Enregistrement impossible : {saveError}</Text> : null}
             <Pressable style={styles.primaryBtn} onPress={submit} disabled={loading}>
               {loading ? (
                 <View style={styles.loadingRow}>
@@ -94,21 +112,22 @@ export default function QuizFinish() {
               ) : (
                 <View style={styles.loadingRow}>
                   <Ionicons name="paper-plane" size={18} color={colors.bg} />
-                  <Text style={styles.primaryText}>{IS_DEMO ? "Voir le score" : "Envoyer et voir le score"}</Text>
+                  <Text style={styles.primaryText}>{IS_DEMO ? "Enregistrer et voir le score" : "Envoyer et voir le score"}</Text>
                 </View>
               )}
             </Pressable>
+            </>
           ) : (
             <View style={styles.resultBox}>
               <Text style={styles.score}>
                 {result.score} / {result.total}
               </Text>
               {IS_DEMO ? (
-                <Text style={styles.muted}>Résultat non enregistré : ceci est une démonstration.</Text>
+                <Text style={styles.muted}>Résultat enregistré uniquement dans ce navigateur. Série : {result.streak}</Text>
               ) : (
                 <Text style={styles.sub}>Série: {result.streak}</Text>
               )}
-              {!IS_DEMO && result.new_badges?.length ? (
+              {result.new_badges?.length ? (
                 <View style={styles.badgesRow}>
                   {result.new_badges.map((b) => (
                     <View key={b} style={styles.badgeChip}>
@@ -120,6 +139,13 @@ export default function QuizFinish() {
                 <Text style={styles.muted}>Pas de nouveau badge cette fois.</Text>
               ) : null}
 
+              <Pressable
+                style={styles.secondaryBtn}
+                onPress={() => router.push("/progress")}
+              >
+                <Ionicons name="trophy" size={18} color={colors.text} />
+                <Text style={styles.secondaryText}>Voir ma progression</Text>
+              </Pressable>
               <Pressable
                 style={styles.secondaryBtn}
                 onPress={() => {
@@ -151,12 +177,12 @@ export default function QuizFinish() {
                       <Text style={styles.pillText}>{c.correct ? "OK" : "FAUX"}</Text>
                     </View>
                   </View>
-                  <Text style={styles.correctionPrompt}>{c.prompt}</Text>
+                  <Text style={styles.correctionPrompt}>{formatPlayerNotation(c.prompt)}</Text>
                   <Text style={styles.correctionMeta}>
                     Bonne réponse: {typeof c.correct_answer === "boolean" ? (c.correct_answer ? "Vrai" : "Faux") : String(c.correct_answer)}
                   </Text>
                   {c.explanation ? (
-                    <Text style={styles.correctionExplain}>{c.explanation}</Text>
+                    <Text style={styles.correctionExplain}>{formatPlayerNotation(c.explanation)}</Text>
                   ) : null}
                 </View>
               ))}

@@ -32,3 +32,5 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - run: python -m pip install -r backend/requirements.txt
       - run: python -m compileall backend
+      - run: python -m pytest -q tests/test_quiz_session.py
+        working-directory: backend

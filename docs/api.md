@@ -23,6 +23,7 @@ Les endpoints protégés utilisent `Authorization: Bearer <token>`.
 ## Quiz
 
 - `GET /quizzes/generate`
+- `POST /quizzes/generate` — `{ "level": 1, "category": "defense", "mode": "theme", "seen": ["énoncé déjà affiché"] }` ; `category` et `mode` sont facultatifs. Retourne jusqu'à 10 questions distinctes et `cycle_restarted`, vrai lorsque le thème ou le niveau était épuisé.
 - `POST /questions/reveal`
 - `POST /quiz-attempts`
 - `GET /quiz-attempts`

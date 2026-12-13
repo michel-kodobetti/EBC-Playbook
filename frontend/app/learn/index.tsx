@@ -16,6 +16,7 @@ import { SectionHeader } from "../../src/components/SectionHeader";
 import { colors } from "../../src/theme/colors";
 import { usePlays } from "../../src/features/playbook/queries";
 import type { Play, PlayCategory } from "../../src/features/playbook/types";
+import { formatPlayerNotation } from "../../src/features/playbook/player-notation";
 
 const CATEGORY_LABEL: Record<PlayCategory, string> = {
   defense: "Défense",
@@ -62,7 +63,7 @@ function PlayCard({ play }: { play: Play }) {
         <Text style={styles.cardTitle}>{play.name}</Text>
         <Text style={styles.cardSubtitle}>{play.title}</Text>
         <Text numberOfLines={2} style={styles.cardObjective}>
-          {play.objective}
+          {formatPlayerNotation(play.objective)}
         </Text>
       </Pressable>
     </Link>
@@ -80,7 +81,7 @@ export default function LearnIndex() {
     const query = q.trim().toLowerCase();
     if (!query) return plays;
     return plays.filter((p) => {
-      const hay = `${p.name} ${p.title} ${p.objective} ${(p.keywords || []).join(" ")}`
+      const hay = `${p.name} ${p.title} ${formatPlayerNotation(p.objective)} ${(p.keywords || []).map((keyword) => formatPlayerNotation(keyword, true)).join(" ")}`
         .toLowerCase();
       return hay.includes(query);
     });

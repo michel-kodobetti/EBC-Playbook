@@ -3,6 +3,7 @@ import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Platform, Text, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { queryClient } from "../src/lib/queryClient";
 import { colors } from "../src/theme/colors";
@@ -26,7 +27,9 @@ const progressIcon = ({ color, size }: TabBarIconProps) => (
 
 export default function RootLayout() {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const desktopWeb = Platform.OS === "web" && width >= 768;
+  const tabLabelSize = Math.min(12, Math.max(9, Math.floor(width / (IS_DEMO ? 4 : 5) / 6.5)));
 
   return (
     <AuthProvider>
@@ -35,7 +38,7 @@ export default function RootLayout() {
           {IS_DEMO ? (
             <View style={{ backgroundColor: colors.primary, padding: 8 }}>
               <Text style={{ color: colors.bg, textAlign: "center", fontWeight: "700" }}>
-                Démonstration : données fictives, aucune progression enregistrée.
+                Démonstration publique : progression enregistrée dans ce navigateur uniquement.
               </Text>
             </View>
           ) : null}
@@ -48,19 +51,24 @@ export default function RootLayout() {
             tabBarStyle: {
               backgroundColor: colors.card,
               borderColor: colors.border,
-              ...(desktopWeb ? { width: 220 } : {}),
+              ...(desktopWeb
+                ? { width: 220 }
+                : { height: 76 + insets.bottom, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 12) }),
             },
-            tabBarActiveTintColor: colors.primary,
+            tabBarItemStyle: desktopWeb ? undefined : { paddingHorizontal: 0 },
+            tabBarLabelStyle: desktopWeb ? undefined : { fontSize: tabLabelSize, fontWeight: "700" },
+            tabBarActiveTintColor: desktopWeb ? colors.bg : colors.primary,
+            tabBarActiveBackgroundColor: desktopWeb ? colors.primary : "transparent",
             tabBarInactiveTintColor: colors.muted,
           }}
         >
           <Tabs.Screen name="index" options={{ href: null }} />
           <Tabs.Screen name="learn" options={{ title: "Apprendre", tabBarIcon: learnIcon, headerShown: false }} />
           <Tabs.Screen name="quiz" options={{ title: "Quiz", tabBarIcon: quizIcon, headerShown: false }} />
-          <Tabs.Screen name="path/index" options={{ title: "Parcours", tabBarIcon: pathIcon, href: IS_DEMO ? null : undefined }} />
+          <Tabs.Screen name="path/index" options={{ title: "Parcours", tabBarIcon: pathIcon }} />
           <Tabs.Screen
             name="progress/index"
-            options={{ title: "Progression", tabBarIcon: progressIcon, href: IS_DEMO ? null : undefined }}
+            options={{ title: "Progression", tabBarIcon: progressIcon }}
           />
           <Tabs.Screen
             name="account"

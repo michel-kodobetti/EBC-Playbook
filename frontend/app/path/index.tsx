@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -9,7 +9,8 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Redirect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
+import { useIsFocused } from "@react-navigation/native";
 
 import { Screen } from "../../src/components/Screen";
 import { SectionHeader } from "../../src/components/SectionHeader";
@@ -31,21 +32,25 @@ function catLabel(cat?: string) {
 export default function PathIndex() {
   const router = useRouter();
   const { user } = useAuth();
+  const isFocused = useIsFocused();
   const start = useQuizStore((s) => s.start);
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<LearningPathResponse | null>(null);
+  const [quizError, setQuizError] = useState<string | null>(null);
+  const [startingQuiz, setStartingQuiz] = useState(false);
+  const quizStarting = useRef(false);
 
-  const load = async (mode: "init" | "refresh") => {
+  const load = useCallback(async (mode: "init" | "refresh") => {
     if (mode === "refresh") setRefreshing(true);
     else setLoading(true);
     setError(null);
 
     try {
-      if (!user) throw new Error("Connecte-toi pour afficher ton parcours");
-      const uid = user._id;
+      if (!IS_DEMO && !user) throw new Error("Connecte-toi pour afficher ton parcours");
+      const uid = user?._id ?? "demo";
       const res = await getLearningPath(uid);
       setData(res);
     } catch (e: any) {
@@ -54,15 +59,13 @@ export default function PathIndex() {
       setLoading(false);
       setRefreshing(false);
     }
-  };
-
-  useEffect(() => {
-    load("init");
   }, [user]);
 
-  const steps = useMemo(() => data?.next_steps || [], [data]);
+  useEffect(() => {
+    if (isFocused) load("init");
+  }, [load, isFocused]);
 
-  if (IS_DEMO) return <Redirect href="/learn" />;
+  const steps = useMemo(() => data?.next_steps || [], [data]);
 
   return (
     <Screen>
@@ -109,6 +112,7 @@ export default function PathIndex() {
 
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Prochaines missions</Text>
+            {quizError ? <Text style={styles.errorText}>{quizError}</Text> : null}
             <View style={styles.steps}>
               {steps.map((s: LearningStep, idx: number) => {
                 if (s.type === "learn") {
@@ -145,13 +149,25 @@ export default function PathIndex() {
 
                     <Pressable
                       style={styles.stepBtnPrimary}
+                      disabled={startingQuiz}
                       onPress={async () => {
-                        const level = (s.level ?? 1) as 1 | 2 | 3;
-                        const category = s.category;
-                        const mode = s.mode === "theme" ? "theme" : undefined;
-                        const res = await generateQuiz(level, category, mode);
-                        start(level, res.quiz.questions, category || null);
-                        router.push("/quiz/run");
+                        if (quizStarting.current) return;
+                        quizStarting.current = true;
+                        setStartingQuiz(true);
+                        setQuizError(null);
+                        try {
+                          const level = s.level ?? 1;
+                          const category = s.category;
+                          const mode = s.mode === "theme" ? "theme" : undefined;
+                          const res = await generateQuiz(level, category, mode);
+                          start(level, res.quiz.questions, category || null);
+                          router.push("/quiz/run");
+                        } catch (error: unknown) {
+                          setQuizError(error instanceof Error ? error.message : String(error));
+                        } finally {
+                          quizStarting.current = false;
+                          setStartingQuiz(false);
+                        }
                       }}
                     >
                       <Ionicons name="play" size={18} color={colors.bg} />
@@ -190,6 +206,10 @@ const styles = StyleSheet.create({
   },
   muted: {
     color: colors.muted,
+  },
+  errorText: {
+    color: colors.danger,
+    fontWeight: "700",
     textAlign: "center",
   },
   primaryBtn: {
@@ -257,9 +277,9 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "rgba(103,209,181,0.12)",
+    backgroundColor: "rgba(245,107,60,0.12)",
     borderWidth: 1,
-    borderColor: "rgba(103,209,181,0.25)",
+    borderColor: "rgba(245,107,60,0.35)",
     alignItems: "center",
     justifyContent: "center",
   },

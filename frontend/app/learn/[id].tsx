@@ -12,8 +12,11 @@ import * as WebBrowser from "expo-web-browser";
 import { Ionicons } from "@expo/vector-icons";
 
 import { Screen } from "../../src/components/Screen";
+import { PlaybookIllustration } from "../../src/components/PlaybookIllustration";
 import { colors } from "../../src/theme/colors";
 import { usePlay } from "../../src/features/playbook/queries";
+import { formatPlayerNotation } from "../../src/features/playbook/player-notation";
+import { getPlayIllustration } from "../../src/features/quiz/illustrations";
 
 function BulletList({ items }: { items: string[] }) {
   return (
@@ -21,7 +24,7 @@ function BulletList({ items }: { items: string[] }) {
       {items.map((t, idx) => (
         <View key={`${idx}-${t}`} style={styles.bulletRow}>
           <View style={styles.dot} />
-          <Text style={styles.bulletText}>{t}</Text>
+          <Text style={styles.bulletText}>{formatPlayerNotation(t)}</Text>
         </View>
       ))}
     </View>
@@ -39,6 +42,7 @@ export default function PlayDetail() {
   }, [playQuery.data]);
 
   const videoUrl = playQuery.data?.play?.source?.videoUrl;
+  const illustration = playQuery.data?.play ? getPlayIllustration(playQuery.data.play.name) : undefined;
   const videoStartSec = playQuery.data?.play?.source?.videoStartSec ?? 0;
 
   const videoUrlWithTime = useMemo(() => {
@@ -74,7 +78,7 @@ export default function PlayDetail() {
         <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.headerCard}>
             <Text style={styles.bigTitle}>{playQuery.data.play.title}</Text>
-            <Text style={styles.objective}>{playQuery.data.play.objective}</Text>
+            <Text style={styles.objective}>{formatPlayerNotation(playQuery.data.play.objective)}</Text>
 
             {videoUrlWithTime ? (
               <Pressable
@@ -87,6 +91,13 @@ export default function PlayDetail() {
               </Pressable>
             ) : null}
           </View>
+
+          {illustration ? (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Schéma du système</Text>
+              <PlaybookIllustration key={illustration.description} illustration={illustration} />
+            </View>
+          ) : null}
 
           {playQuery.data.play.key_rules?.length ? (
             <View style={styles.card}>
@@ -108,7 +119,7 @@ export default function PlayDetail() {
               <View style={styles.keywordWrap}>
                 {playQuery.data.play.keywords.map((k) => (
                   <View key={k} style={styles.keywordChip}>
-                    <Text style={styles.keywordText}>{k}</Text>
+                    <Text style={styles.keywordText}>{formatPlayerNotation(k, true)}</Text>
                   </View>
                 ))}
               </View>
